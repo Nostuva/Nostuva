@@ -1,0 +1,48 @@
+services:
+  relay:
+    build:
+      context: .
+      dockerfile: Containerfile
+      args:
+        IROH_RELAY_VERSION: "1.3.0"
+    image: nostuva-relay:1.3.0
+    restart: unless-stopped
+    environment:
+      RELAY_HOSTNAME: ${RELAY_HOSTNAME:?set RELAY_HOSTNAME in relay/.env}
+      RELAY_CERT_MODE: ${RELAY_CERT_MODE:-letsencrypt}
+      RELAY_ACME_CONTACT: ${RELAY_ACME_CONTACT:-}
+      RELAY_ACME_PRODUCTION: ${RELAY_ACME_PRODUCTION:-true}
+      RELAY_METRICS: "false"
+      RELAY_ACCEPT_RATE: ${RELAY_ACCEPT_RATE:-20}
+      RELAY_ACCEPT_BURST: ${RELAY_ACCEPT_BURST:-100}
+      RELAY_CLIENT_BYTES_PER_SECOND: ${RELAY_CLIENT_BYTES_PER_SECOND:-4194304}
+      RELAY_CLIENT_BURST_BYTES: ${RELAY_CLIENT_BURST_BYTES:-8388608}
+      RUST_LOG: ${RELAY_LOG:-warn}
+    ports:
+      - "${RELAY_HTTP_PORT:-80}:8080/tcp"
+      - "${RELAY_HTTPS_PORT:-443}:8443/tcp"
+      - "${RELAY_QUIC_PORT:-7842}:7842/udp"
+    volumes:
+      - relay-data:/data
+      - ./certs:/certs:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /generate_204 HTTP/1.0\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 204 '"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  relay-data:

@@ -1,0 +1,244 @@
+diff --git a/legacy/build/pdf.mjs b/legacy/build/pdf.mjs
+--- a/legacy/build/pdf.mjs
++++ b/legacy/build/pdf.mjs
+@@ -22054,8 +22054,8 @@
+   getData() {
+     return this._transport.getData();
+   }
+-  saveDocument(printToPDF) {
+-    return this._transport.saveDocument(printToPDF);
++  saveDocument(printToPDF, options = null) {
++    return this._transport.saveDocument(printToPDF, options);
+   }
+   extractPages(pageInfos, copyLevels = null) {
+     return this._transport.extractPages(pageInfos, copyLevels);
+@@ -23091,7 +23091,7 @@
+   getData() {
+     return this.messageHandler.sendWithPromise("GetData", null);
+   }
+-  saveDocument(printToPDF = null) {
++  saveDocument(printToPDF = null, options = null) {
+     if (this.annotationStorage.size <= 0) {
+       warn("saveDocument called while `annotationStorage` is empty, " + "please use the getData-method instead.");
+     }
+@@ -23104,7 +23104,8 @@
+       numPages: this._numPages,
+       annotationStorage: map,
+       supportsPrintToPDF: this.#printToPDF !== null,
+-      filename: this.#fullReader?.filename ?? null
++      filename: this.#fullReader?.filename ?? null,
++      incrementOnly: options?.incrementOnly === true
+     }, transfer).finally(() => {
+       this.#printToPDF = null;
+       this.annotationStorage.resetModified();
+@@ -28267,7 +28268,7 @@
+   static _currentDrawId = -1;
+   static _currentParent = null;
+   static #currentDraw = null;
+-  static #currentDrawingAC = null;
++  static #currentDrawingEvents = null;
+   static #currentDrawingOptions = null;
+   static #currentClipPathId = null;
+   static _INNER_MARGIN = 3;
+@@ -28853,8 +28854,10 @@
+       width: parentWidth,
+       height: parentHeight
+     } = target.getBoundingClientRect();
+-    const ac = DrawingEditor.#currentDrawingAC = new AbortController();
+-    const signal = parent.combinedSignal(ac);
++    const controller = new AbortController();
++    const signal = parent.combinedSignal(controller);
++    // Keep the combined signal alive until abort so WebKit removes the stroke listeners.
++    DrawingEditor.#currentDrawingEvents = { controller, signal };
+     CurrentPointers.setPointer(pointerType, pointerId);
+     window.addEventListener("pointerup", e => {
+       if (CurrentPointers.isSamePointerIdOrRemove(e.pointerId)) {
+@@ -28959,9 +28962,9 @@
+       DrawingEditor.#currentClipPathId = null;
+       CurrentPointers.clearTimeStamp();
+     }
+-    if (DrawingEditor.#currentDrawingAC) {
+-      DrawingEditor.#currentDrawingAC.abort();
+-      DrawingEditor.#currentDrawingAC = null;
++    if (DrawingEditor.#currentDrawingEvents) {
++      DrawingEditor.#currentDrawingEvents.controller.abort();
++      DrawingEditor.#currentDrawingEvents = null;
+       CurrentPointers.clearPointerIds();
+     }
+   }
+@@ -30619,7 +30622,7 @@
+     this.#lastIndex = 0;
+     return {
+       path: {
+-        d: this.toSVGPath()
++        d: this.toSVGPath(true)
+       }
+     };
+   }
+@@ -30637,7 +30640,7 @@
+       this.#line = line;
+       this.#points = points;
+       this.#lastIndex = 0;
+-      this.toSVGPath();
++      this.toSVGPath(true);
+     }
+     return {
+       path: {
+@@ -30655,7 +30658,7 @@
+     }
+     return `${this.#lastSVGPath} L ${tipX} ${tipY}`;
+   }
+-  toSVGPath() {
++  toSVGPath(appendStroke = false) {
+     const firstX = Outline.svgRound(this.#line[4]);
+     const firstY = Outline.svgRound(this.#line[5]);
+     if (this.#points.length === 2) {
+@@ -30663,7 +30666,7 @@
+       return this.#lastSVGPath;
+     }
+     if (this.#points.length <= 6) {
+-      const i = this.#lastSVGPath.lastIndexOf("M");
++      const i = appendStroke ? this.#lastSVGPath.length : this.#lastSVGPath.lastIndexOf("M");
+       this.#lastSVGPath = `${this.#lastSVGPath.slice(0, i)} M ${firstX} ${firstY}`;
+       this.#lastIndex = 6;
+     }
+diff --git a/legacy/build/pdf.worker.mjs b/legacy/build/pdf.worker.mjs
+--- a/legacy/build/pdf.worker.mjs
++++ b/legacy/build/pdf.worker.mjs
+@@ -66648,6 +66648,23 @@
+   }
+   terminate(reason) {}
+ }
++async function streamForIncrement(pdfManager) {
++  const stream = pdfManager.pdfDocument.stream;
++  if (stream.length > 0 && pdfManager instanceof NetworkPdfManager) {
++    await pdfManager.requestRange(stream.length - 1, stream.length);
++  }
++  return stream;
++}
++function storedPageIndices(annotationStorage) {
++  const pages = new Set();
++  for (const value of annotationStorage?.values() ?? []) {
++    if (!Number.isInteger(value?.pageIndex)) {
++      return null;
++    }
++    pages.add(value.pageIndex);
++  }
++  return pages;
++}
+ class NetworkPdfManager extends BasePdfManager {
+   constructor(args) {
+     super(args);
+@@ -67689,7 +67706,8 @@
+   acroFormRef = null,
+   acroForm = null,
+   xfaData = null,
+-  useXrefStream = false
++  useXrefStream = false,
++  incrementOnly = false
+ }) {
+   await updateAcroform({
+     xref,
+@@ -67726,10 +67744,13 @@
+     }
+   }
+   await (useXrefStream ? getXRefStreamTable(xrefInfo, baseOffset, newRefs, newXref, buffer) : getXRefTable(xrefInfo, baseOffset, newRefs, newXref, buffer));
+-  const totalLength = originalData.length + Math.sumPrecise(buffer.map(str => str.length));
++  const baseLength = incrementOnly ? 0 : originalData.length;
++  const totalLength = baseLength + Math.sumPrecise(buffer.map(str => str.length));
+   const array = new Uint8Array(totalLength);
+-  array.set(originalData);
+-  let offset = originalData.length;
++  if (!incrementOnly) {
++    array.set(originalData);
++  }
++  let offset = baseLength;
+   for (const str of buffer) {
+     offset = writeString(str, offset, array);
+   }
+@@ -70874,9 +70895,10 @@
+       numPages,
+       annotationStorage,
+       supportsPrintToPDF,
+-      filename
++      filename,
++      incrementOnly = false
+     }) {
+-      const globalPromises = [pdfManager.requestLoadedStream(), pdfManager.ensureCatalog("acroForm"), pdfManager.ensureCatalog("acroFormRef"), pdfManager.ensureDoc("startXRef"), pdfManager.ensureDoc("xref"), pdfManager.ensureCatalog("structTreeRoot")];
++      const globalPromises = [incrementOnly ? streamForIncrement(pdfManager) : pdfManager.requestLoadedStream(), pdfManager.ensureCatalog("acroForm"), pdfManager.ensureCatalog("acroFormRef"), pdfManager.ensureDoc("startXRef"), pdfManager.ensureDoc("xref"), pdfManager.ensureCatalog("structTreeRoot")];
+       const changes = new RefMap();
+       const promises = [];
+       const newAnnotationsByPage = !isPureXfa ? getNewAnnotationsMap(annotationStorage) : null;
+@@ -70928,7 +70950,11 @@
+       if (isPureXfa) {
+         promises.push(pdfManager.ensureDoc("serializeXfaData", [annotationStorage]));
+       } else {
++        const storedPages = incrementOnly ? storedPageIndices(annotationStorage) : null;
+         for (let pageIndex = 0; pageIndex < numPages; pageIndex++) {
++          if (storedPages && !storedPages.has(pageIndex)) {
++            continue;
++          }
+           promises.push(pdfManager.getPage(pageIndex).then(function (page) {
+             const task = new WorkerTask(`Save: page ${pageIndex}`);
+             startWorkerTask(task);
+@@ -70943,10 +70969,10 @@
+       if (isPureXfa) {
+         xfaData = refs[0];
+         if (!xfaData) {
+-          return stream.bytes;
++          return incrementOnly ? new Uint8Array(0) : stream.bytes;
+         }
+       } else if (changes.size === 0) {
+-        return stream.bytes;
++        return incrementOnly ? new Uint8Array(0) : stream.bytes;
+       }
+       const needAppearances = acroFormRef && acroForm instanceof Dict && changes.values().some(ref => ref.needAppearances);
+       const xfa = acroForm instanceof Dict && acroForm.get("XFA") || null;
+@@ -70999,7 +71025,8 @@
+         acroFormRef,
+         acroForm,
+         xfaData,
+-        useXrefStream: isDict(xref.topDict, "XRef")
++        useXrefStream: isDict(xref.topDict, "XRef"),
++        incrementOnly
+       }).finally(() => {
+         xref.resetNewTemporaryRef();
+       });
+@@ -71108,6 +71135,20 @@
+   static initializeFromPort(port) {
+     const handler = new MessageHandler("worker", "main", port);
+     this.setup(handler, port);
++    // WKWebView can leave this worker asleep for about a second after the main
++    // thread posts to it while it is going idle; reopening a PDF waited 1 s on
++    // the "Ready" message. A pending timer keeps it taking messages, so one ticks
++    // for two seconds after each message.
++    let awakeUntil = 0;
++    let ticker = 0;
++    port.addEventListener("message", () => {
++      awakeUntil = Date.now() + 2000;
++      ticker ||= setInterval(() => {
++        if (Date.now() < awakeUntil) return;
++        clearInterval(ticker);
++        ticker = 0;
++      }, 10);
++    });
+     const testObj = new Uint8Array();
+     handler.send("ready", testObj, [testObj.buffer]);
+   }
+diff --git a/legacy/web/pdf_viewer.mjs b/legacy/web/pdf_viewer.mjs
+--- a/legacy/web/pdf_viewer.mjs
++++ b/legacy/web/pdf_viewer.mjs
+@@ -12170,10 +12170,9 @@
+     const sfy = approximateFraction(outputScale.sy);
+     const canvasWidth = canvas.width = floorToDivide(calcRound(width * outputScale.sx), sfx[0]);
+     const canvasHeight = canvas.height = floorToDivide(calcRound(height * outputScale.sy), sfy[0]);
+-    const pageWidth = floorToDivide(calcRound(width), sfx[1]);
+-    const pageHeight = floorToDivide(calcRound(height), sfy[1]);
+-    outputScale.sx = canvasWidth / pageWidth;
+-    outputScale.sy = canvasHeight / pageHeight;
++    // Keep the raster aligned with the viewport coordinates used by annotation layers.
++    outputScale.sx = canvasWidth / width;
++    outputScale.sy = canvasHeight / height;
+     if (this.#scaleRoundX !== sfx[1]) {
+       div.style.setProperty("--scale-round-x", `${sfx[1]}px`);
+       this.#scaleRoundX = sfx[1];

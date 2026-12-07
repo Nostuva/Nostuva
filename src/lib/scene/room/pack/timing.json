@@ -1,0 +1,38 @@
+{
+  "fps": 30,
+  "ambience": {
+    "loop_seconds": 16,
+    "loop_t": "(seconds since the scene started) mod 16; never restarts, not at the arrival nor at the rest"
+  },
+  "waiting": {
+    "cat_cell_frame": "round(scene seconds * 30) mod 240",
+    "cat_cell_frames": 240
+  },
+  "arrival": {
+    "frames": 856,
+    "start_when_cat_cell_frame": 60,
+    "cat_cell_frame": 60,
+    "cat_cell_strength": "plate_cat of the frame",
+    "cast_image_for_arrival_frame_i": "streams.json arrival_cast frames[i]",
+    "take_frames_shown": "0..657, then 702..899 (take frames 658..701 cut; arrival frames 658..662 dissolve across the cut, already composed)",
+    "cat_handover_take_frame": 166,
+    "cat_handover_frames": 4,
+    "settle_frames": 15,
+    "preview_start_ambience_t": 10.0,
+    "cast_webp_quality": 89,
+    "settle": "settle = clamp((arrival_frame - 840) / 15, 0, 1): 1/15 at 841 .. 1 at 855 (one frame ahead of the preview). From 841 the player draws the resting layer as at rest time 0 over the frame's cast image, alpha times settle; frame 855 has no cast image"
+  },
+  "resting": {
+    "starts_after_arrival_frame": 855,
+    "rest_t": "0 at the frame after the last arrival frame, + 1/30 per frame",
+    "stir_frame": "round(rest_t * 30) mod 480",
+    "breath_period_seconds": 4.0,
+    "preview_start_ambience_t": 38.533333333
+  },
+  "preview": {
+    "file": "arrival-single-take/preview/14-fixed-finished-desktop-70s.mp4",
+    "waiting": [0.0, 10.0],
+    "arrival": [10.0, 38.533333],
+    "resting": [38.533333, 70.533333]
+  }
+}

@@ -1,0 +1,112 @@
+.nk-veil-hidden {
+  display: none;
+}
+
+.nk-veil-signal-host {
+  position: relative;
+}
+
+.nk-veil-signal {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+.nk-veil-decoy {
+  cursor: pointer;
+  border-radius: 2px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
+.nk-veil-decoy[role="img"] {
+  cursor: inherit;
+}
+
+.nk-veil-decoy:focus-visible {
+  position: relative;
+  z-index: 3;
+  outline: 2px solid var(--nk-cyan);
+  outline-offset: 2px;
+}
+
+.nk-veil-decoy:focus-visible .nk-vt {
+  background: transparent;
+}
+
+.nk-veil .ProseMirror-separator {
+  display: inline;
+  margin: 0;
+}
+
+.nk-vt {
+  display: inline-block;
+  width: var(--vw, 3em);
+  max-width: 100%;
+  height: 0.78em;
+  margin-inline-end: 0.3em;
+  vertical-align: -0.1em;
+  background: #121517;
+  border-radius: 2px;
+}
+
+.nk-veil-revealed {
+  position: relative;
+  text-shadow:
+    -0.08em 0 rgb(127 208 240 / 0.34),
+    0.08em 0 rgb(240 166 78 / 0.34);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nk-veil-revealed {
+    animation:
+      nk-veil-settle 260ms cubic-bezier(0.16, 1, 0.3, 1) both,
+      nk-veil-glitch var(--vp, 5s) step-end var(--vd, 0s) infinite;
+  }
+}
+
+@keyframes nk-veil-settle {
+  from {
+    opacity: 0.35;
+    text-shadow:
+      -0.35em 0 rgb(127 208 240 / 0.5),
+      0.35em 0 rgb(240 166 78 / 0.5);
+  }
+  to {
+    opacity: 1;
+    text-shadow:
+      -0.08em 0 rgb(127 208 240 / 0.34),
+      0.08em 0 rgb(240 166 78 / 0.34);
+  }
+}
+
+@keyframes nk-veil-glitch {
+  96.5% {
+    left: 0.1em;
+    text-shadow:
+      -0.24em 0 rgb(127 208 240 / 0.5),
+      0.24em 0 rgb(240 166 78 / 0.5);
+  }
+  97.4% {
+    left: -0.08em;
+    text-shadow:
+      -0.14em 0 rgb(127 208 240 / 0.5),
+      0.2em 0 rgb(240 166 78 / 0.5);
+  }
+  98.3% {
+    left: 0.04em;
+    text-shadow:
+      -0.2em 0 rgb(127 208 240 / 0.45),
+      0.12em 0 rgb(240 166 78 / 0.45);
+  }
+  99.2% {
+    left: 0;
+    text-shadow:
+      -0.08em 0 rgb(127 208 240 / 0.34),
+      0.08em 0 rgb(240 166 78 / 0.34);
+  }
+}

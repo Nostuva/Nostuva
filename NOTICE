@@ -1,0 +1,108 @@
+Nostuva
+Copyright 2026 Yoltic Cruz Tello
+
+The source code in this repository is licensed under the Functional Source
+License, Version 1.1, ALv2 Future License (FSL-1.1-ALv2), in the LICENSE file,
+except for the reserved material and the third-party material listed below.
+
+
+RESERVED MATERIAL
+
+The following are reserved by Yoltic Cruz Tello. They are not licensed under
+FSL-1.1-ALv2, and they do not become available under the Apache License,
+Version 2.0, when the Software does:
+
+- The name "Nostuva" and any other names, trademarks and logos that identify
+  the app or its maker.
+- The lotus mark: icons/lotus.svg and every icon, launcher icon, launch screen
+  and image generated from it, including icons/, src-tauri/icons/,
+  src-tauri/gen/android/app/src/main/res/ and
+  src-tauri/gen/apple/Assets.xcassets/.
+- The painted scenes and scene packs: the images, image layers, motion data and
+  other non-code assets under src/lib/scene/ (the room and the stone garden),
+  static/spaces/scenes/ and src/lib/assets/backgrounds/.
+
+The code that loads, renders and animates these assets is licensed under
+FSL-1.1-ALv2 like the rest of the source code. A fork or derivative must
+replace the reserved material with its own.
+
+
+THIRD-PARTY MATERIAL
+
+The following are included in this repository or in app builds under their
+own licences. Those licences govern them, not FSL-1.1-ALv2.
+
+Fonts (static/fonts/), SIL Open Font License, Version 1.1. The licence texts
+are in static/fonts/OFL-*.txt and static/fonts/scene-faces-LICENSE.txt.
+- Atkinson Hyperlegible: Copyright 2020 Braille Institute of America, Inc.
+- Bitter: Copyright 2011 The Bitter Project Authors
+  (https://github.com/solmatas/BitterPro)
+- Caveat: Copyright 2014 The Caveat Project Authors
+  (https://github.com/googlefonts/caveat)
+- Fraunces: Copyright 2018 The Fraunces Project Authors
+  (https://github.com/undercasetype/Fraunces)
+- Inter: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+- JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors
+  (https://github.com/JetBrains/JetBrainsMono)
+- Spectral: Copyright 2017 The Spectral Project Authors
+  (https://github.com/productiontype/Spectral)
+- Josefin Sans: Copyright 2010 The Josefin Sans Project Authors
+  (https://github.com/ThomasJockin/JosefinSansFont-master), with Reserved Font
+  Name "Josefin Sans".
+- Archivo: Copyright 2020 The Archivo Project Authors
+  (https://github.com/Omnibus-Type/Archivo)
+- M PLUS Rounded 1c: Copyright 2016 The Rounded M+ Project Authors.
+
+Patched Rust crates (src-tauri/vendor/), each with its licence file in its
+directory and an IOS-PATCH.md describing the change:
+- mmap-rs 0.7.0, MIT OR Apache-2.0, by Stephan van Schaik
+  (https://github.com/StephanvanSchaik/mmap-rs)
+- netdev 0.46.3, MIT, Copyright (c) 2021-2026 shellrow
+  (https://github.com/shellrow/netdev)
+- netwatch 0.19.3, MIT OR Apache-2.0, Copyright 2023 N0, INC.
+  (https://github.com/n0-computer/net-tools)
+
+Interface icons (src/lib/assets/icons/). Some icons are taken or adapted from
+the following sets; their full licence texts are in
+src/lib/assets/icons/THIRD-PARTY-LICENSES.txt.
+- Heroicons, MIT, Copyright (c) Tailwind Labs, Inc.
+  (https://github.com/tailwindlabs/heroicons)
+- Lucide, ISC, Copyright (c) 2026 Lucide Icons and Contributors
+  (https://github.com/lucide-icons/lucide), including icons derived from
+  Feather, MIT, Copyright (c) 2013-present Cole Bemis.
+
+ONNX Runtime, MIT, Copyright (c) Microsoft Corporation
+(https://github.com/microsoft/onnxruntime). The Android build uses
+src-tauri/models/onnxruntime-android-1.24.3.aar; desktop builds obtain it
+through the ort crate.
+
+PP-OCRv6 recognition dictionary (src-tauri/models/PP-OCRv6-small-rec/dict.txt),
+Apache-2.0, from PaddlePaddle/PP-OCRv6_small_rec_onnx
+(https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx).
+
+LFM2.5-VL tokenizer and configuration files (src-tauri/models/LFM2p5-VL/),
+LFM Open License v1.0, from LiquidAI/LFM2.5-VL-1.6B-ONNX
+(https://huggingface.co/LiquidAI/LFM2.5-VL-1.6B-ONNX). Used only by builds
+with the non-default "captions" feature.
+
+Linux media components. Linux AppImage builds include FFmpeg and gst-libav
+(LGPL-2.1-or-later), built from the checksum-pinned sources listed in
+scripts/linux-media.json and linked dynamically, together with GStreamer and
+other system libraries. Each package's copyright and licence files, and the
+offer to relink, are installed in the AppImage under
+usr/share/doc/nostuva-third-party/.
+
+Gradle wrapper (src-tauri/gen/android/gradlew, gradlew.bat and
+gradle/wrapper/), Apache-2.0,
+Copyright 2015 the original authors. Build tool only.
+
+Models downloaded at run time. The app downloads these model files when the
+user asks for them; they are not in this repository:
+- EmbeddingGemma 2 (onnx-community/embeddinggemma-2-ONNX, based on
+  google/embeddinggemma-2), Apache-2.0.
+- PP-OCRv6 small detection and recognition models (PaddlePaddle), Apache-2.0.
+- LFM2.5-VL (LiquidAI), LFM Open License v1.0, "captions" builds only.
+
+Other dependencies. Rust crates and JavaScript packages are fetched by Cargo
+and Bun from their registries under their own licences, recorded in
+src-tauri/Cargo.lock and bun.lock.

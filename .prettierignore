@@ -1,0 +1,20 @@
+node_modules
+/build
+/.svelte-kit
+/package
+.env
+.env.*
+!.env.example
+static
+README.md
+/icons
+/references
+/scripts
+
+
+# Ignore files for Bun
+bun.lock
+package.json
+
+src-tauri
+onnx_test

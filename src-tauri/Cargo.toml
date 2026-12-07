@@ -1,0 +1,226 @@
+[package]
+name = "nostuva"
+version = "0.1.0"
+description = "Nostuva"
+authors = ["Yoltic Cruz Tello <contact@nostuva.com>"]
+license = "FSL-1.1-ALv2"
+homepage = "https://nostuva.com"
+repository = "https://github.com/Nostuva/Nostuva"
+edition = "2021"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+# The `_lib` suffix may seem redundant but it is necessary
+# to make the lib name unique and wouldn't conflict with the bin name.
+# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
+name = "app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.7.3", features = [] }
+cc = "1"
+
+[dependencies]
+nostuva-crash-reports = { path = "crates/crash-reports" }
+nostuva-page-details = { path = "crates/page-details" }
+tauri = { version = "2.12.4", features = [] }
+tauri-plugin-opener = "2.7.2"
+tauri-plugin-sql = { version = "2.6.0", features = ["sqlite"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+tauri-plugin-fs = "2.7.1"
+tauri-plugin-dialog = "2.8.3"
+tauri-plugin-store = "2.5.0"
+sha2 = "0.11"
+hex = "0.4"
+image = "0.25"
+kamadak-exif = "0.6"
+webp = { version = "0.3", default-features = false }
+fast_image_resize = { version = "5", features = ["image"] }
+jpeg-encoder = "0.6"
+crc32fast = "1"
+moxcms = "0.8"
+sqlx = { version = "0.8", features = ["sqlite"] }
+uuid = { version = "1", features = ["v4"] }
+tauri-plugin-clipboard-manager = "2.5.0"
+async-trait = "0.1"
+reqwest = { version = "0.13", features = ["json", "rustls", "stream"], default-features = false }
+futures-util = "0.3"
+once_cell = "1.19"
+ndarray = "0.17"
+tauri-plugin-log = "2.10.1"
+log = "0.4.29"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
+tokenizers = { version = "0.23", default-features = false, features = ["onig"] }
+unicode-normalization = "0.1"
+base64 = "0.23"
+argon2 = "0.6"
+aes-gcm = "0.11"
+ring = "0.17"
+rand = "0.10"
+tauri-plugin-os = "2.4.0"
+ort = { version = "=2.0.0-rc.14", default-features = false, features = ["std", "ndarray", "tracing", "download-binaries", "tls-native", "copy-dylibs", "api-24"] }
+bip39 = "3"
+ed25519-dalek = { version = "3", features = ["rand_core"] }
+x25519-dalek = { version = "3", features = ["static_secrets"] }
+hkdf = "0.13"
+zeroize = "1"
+tokio = { version = "1", features = ["sync", "time", "io-util", "fs", "rt", "net"] }
+rustls = { version = "0.23", features = ["ring"] }
+iroh = "=1.3.0"
+iroh-mdns-address-lookup = "=0.6.0"
+tauri-plugin-notification = "2.7.0"
+chrono = { version = "0.4", features = ["serde"] }
+chrono-tz = "0.10"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+tempfile = "3"
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows = { version = "0.62", features = ["Win32_Graphics_Imaging", "Win32_System_Com", "Win32_Foundation"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = { version = "2", features = ["v2_40"] }
+gtk = "0.18"
+cairo-rs = { version = "0.18", features = ["png"] }
+zbus = "5"
+libloading = "0.9"
+
+[target.'cfg(target_os = "android")'.dependencies]
+ort = { version = "=2.0.0-rc.14", default-features = false, features = ["load-dynamic", "api-24"] }
+jni = "0.21"
+ndk-context = "0.1"
+webpki-root-certs = "1"
+
+# The desktop updater replaces the running AppImage in place; Android ships a
+# separately signed APK with manual upgrades, so neither crate may compile there.
+[target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
+tauri-plugin-updater = "2.14.0"
+tauri-plugin-process = "2.4.0"
+tauri-plugin-single-instance = "2.5.5"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+keyring = "4"
+
+# Native audio capture (cpal + Opus via CMake) is desktop-only.
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+open = "5"
+cpal = { version = "0.18", optional = true }
+audiopus = { version = "0.3.0-rc.0", optional = true }
+ogg = { version = "0.9", optional = true }
+rubato = { version = "0.15", optional = true }
+
+# keyring 4's v1 facade has no default store on iOS, so src/secrets sets the protected store itself.
+[target.'cfg(target_os = "ios")'.dependencies]
+apple-native-keyring-store = { version = "1", features = ["protected"] }
+keyring-core = "1"
+
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+objc2 = { version = "0.6", features = ["exception"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["CFData", "CFCGTypes"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["CGColorSpace", "CGDataProvider", "CGImage"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["NSArray", "NSDictionary", "NSError", "NSObject", "NSRange", "NSString"] }
+objc2-vision = { version = "0.3", default-features = false, features = ["std", "alloc", "objc2-core-foundation", "objc2-core-graphics", "VNObservation", "VNRecognizeTextRequest", "VNRequest", "VNRequestHandler", "VNTypes"] }
+
+[target.'cfg(not(target_os = "android"))'.dev-dependencies]
+ort = { version = "=2.0.0-rc.14", default-features = false, features = ["load-dynamic"] }
+
+[dev-dependencies]
+tauri = { version = "2.12.4", features = ["test"] }
+iroh-relay = { version = "=1.3.0", features = ["server"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "test-util"] }
+
+[features]
+default = ["audio-capture"]
+audio-capture = ["dep:cpal", "dep:audiopus", "dep:ogg"]
+audio-resample = ["dep:rubato", "audio-capture"]
+sync-probe = []
+macos-fixture = []
+link-capture-native-tests = []
+diagnostics-test = ["nostuva-crash-reports/test-capture"]
+captions = []
+# Benchmark runner hooks (src/bench.rs); release builds with identifier com.nostuva.bench only.
+bench = []
+
+[[example]]
+name = "sync_probe"
+required-features = ["sync-probe"]
+
+[[example]]
+name = "sync_projection_memory"
+required-features = ["sync-probe"]
+
+[patch.crates-io]
+# netdev 0.46.3 references a macOS-only libc type on iOS. See vendor/netdev/IOS-PATCH.md.
+netdev = { path = "vendor/netdev" }
+netwatch = { path = "vendor/netwatch" }
+mmap-rs = { path = "vendor/mmap-rs" }
+
+[profile.release]
+debug = 1
+strip = "none"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.dev.package.image]
+opt-level = 3
+
+[profile.dev.package.image-webp]
+opt-level = 3
+
+[profile.dev.package.zune-jpeg]
+opt-level = 3
+
+[profile.dev.package.moxcms]
+opt-level = 3
+
+[profile.dev.package.aes]
+opt-level = 3
+
+[profile.dev.package.aes-gcm]
+opt-level = 3
+
+[profile.dev.package.ghash]
+opt-level = 3
+
+[profile.dev.package.polyval]
+opt-level = 3
+
+[profile.dev.package.ctr]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3
+
+[profile.dev.package.cipher]
+opt-level = 3
+
+[profile.dev.package.inout]
+opt-level = 3
+
+[profile.dev.package.aead]
+opt-level = 3
+
+[profile.dev.package.universal-hash]
+opt-level = 3
+
+[profile.dev.package.crypto-common]
+opt-level = 3
+
+[profile.dev.package.hybrid-array]
+opt-level = 3

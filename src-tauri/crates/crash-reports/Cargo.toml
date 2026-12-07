@@ -1,0 +1,35 @@
+[package]
+name = "nostuva-crash-reports"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+test-capture = []
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+tokio = { version = "1", features = ["rt", "time"] }
+
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+backtrace = { version = "0.3", default-features = false, features = ["std"] }
+sentry-debug-images = { version = "=0.49.5", default-features = false }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "android")'.dependencies]
+webpki-root-certs = "1"
+
+[target.'cfg(any(target_os = "linux", target_os = "macos", windows))'.dependencies]
+crash-handler = "=0.8.1"
+minidumper = "=0.11.0"
+minidump = "=0.27.0"
+minidump-processor = { version = "=0.27.0", default-features = false }
+minidump-unwind = { version = "=0.27.0", default-features = false, features = ["debuginfo-unwind"] }
+
+[dev-dependencies]
+tempfile = "3"

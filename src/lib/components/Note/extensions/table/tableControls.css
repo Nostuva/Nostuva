@@ -1,0 +1,232 @@
+.table-controls,
+.table-menus {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.table-controls {
+  z-index: 5;
+}
+
+.table-menus {
+  z-index: 8;
+}
+
+.table-grip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 120ms ease-out;
+}
+
+.table-grip.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.table-grip--row::before,
+.table-grip--column::before {
+  content: "";
+  position: absolute;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.2);
+  transition: background-color 120ms ease-out;
+}
+
+.table-grip--row::before {
+  top: 0;
+  bottom: 0;
+  right: var(--bar-inset, 6px);
+  width: 4px;
+}
+
+.table-grip--column::before {
+  left: 0;
+  right: 0;
+  bottom: var(--bar-inset, 6px);
+  height: 4px;
+}
+
+.table-grip--row:hover::before,
+.table-grip--column:hover::before,
+.table-grip:focus-visible::before {
+  background: var(--nk-cyan);
+}
+
+.table-grip--corner {
+  z-index: 1;
+  display: grid;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  color: rgb(255 255 255 / 0.45);
+}
+
+.table-grip--corner:hover {
+  color: var(--nk-cyan);
+}
+
+.table-grip--corner svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+}
+
+@media (pointer: coarse) {
+  .table-grip--corner {
+    width: 22px;
+    height: 22px;
+  }
+
+  .table-grip--corner::after {
+    content: "";
+    position: absolute;
+    inset: -11px;
+  }
+}
+
+.table-scroll-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.1);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  touch-action: none;
+}
+
+.table-scroll-bar.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.table-scroll-bar::before {
+  content: "";
+  position: absolute;
+  inset: -3px 0 -6px;
+}
+
+@media (pointer: coarse) {
+  .table-scroll-bar::before {
+    inset: -3px 0 -35px;
+  }
+}
+
+.table-scroll-bar__thumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 3px;
+  background: rgb(191 230 246 / 0.55);
+  cursor: grab;
+  transition: background-color 120ms ease-out;
+}
+
+.table-scroll-bar:hover .table-scroll-bar__thumb,
+.table-scroll-bar.is-dragging .table-scroll-bar__thumb {
+  background: var(--nk-cyan);
+}
+
+.table-scroll-bar.is-dragging .table-scroll-bar__thumb {
+  cursor: grabbing;
+}
+
+.table-width-badge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #111418;
+  box-shadow: inset 0 0 0 1px rgb(127 208 240 / 0.5);
+  color: var(--nk-cyan-soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.table-width-badge.is-visible {
+  opacity: 1;
+}
+
+.table-menu {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-width: 200px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgb(10 13 19);
+  box-shadow:
+    0 12px 32px rgb(0 0 0 / 0.55),
+    inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  pointer-events: auto;
+}
+
+.table-menu__item {
+  display: flex;
+  width: 100%;
+  min-height: 36px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: rgb(255 255 255 / 0.86);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+}
+
+@media (pointer: coarse) {
+  .table-menu__item {
+    min-height: 44px;
+  }
+}
+
+@media (hover: hover) {
+  .table-menu__item:hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.08);
+  }
+}
+
+.table-menu__item:focus-visible {
+  outline: 2px solid var(--nk-cyan);
+  outline-offset: -2px;
+}
+
+.table-menu__item.is-danger {
+  color: #ef4444;
+}
+
+.table-menu__item:disabled {
+  opacity: 0.34;
+}
+
+.table-menu__check {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  color: var(--nk-cyan);
+}
+
+.table-menu__check svg {
+  width: 100%;
+  height: 100%;
+}

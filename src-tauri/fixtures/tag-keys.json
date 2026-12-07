@@ -1,0 +1,122 @@
+[
+  {
+    "input": "future",
+    "key": "future"
+  },
+  {
+    "input": "Future",
+    "key": "future"
+  },
+  {
+    "input": "FUTURE",
+    "key": "future"
+  },
+  {
+    "input": "Música",
+    "key": "música"
+  },
+  {
+    "input": "música",
+    "key": "música"
+  },
+  {
+    "input": "MÚSICA",
+    "key": "música"
+  },
+  {
+    "input": "Música",
+    "key": "música"
+  },
+  {
+    "input": "música",
+    "key": "música"
+  },
+  {
+    "input": "ÉTÉ",
+    "key": "été"
+  },
+  {
+    "input": "été",
+    "key": "été"
+  },
+  {
+    "input": "ÉTÉ",
+    "key": "été"
+  },
+  {
+    "input": "Ñandú",
+    "key": "ñandú"
+  },
+  {
+    "input": "NIÑO",
+    "key": "niño"
+  },
+  {
+    "input": "Ça Va",
+    "key": "ça va"
+  },
+  {
+    "input": "ΟΔΟΣ",
+    "key": "οδος"
+  },
+  {
+    "input": "Οδός",
+    "key": "οδός"
+  },
+  {
+    "input": "ΣΑΣ",
+    "key": "σας"
+  },
+  {
+    "input": "İstanbul",
+    "key": "i̇stanbul"
+  },
+  {
+    "input": "Straße",
+    "key": "straße"
+  },
+  {
+    "input": "STRASSE",
+    "key": "strasse"
+  },
+  {
+    "input": "ẞ",
+    "key": "ß"
+  },
+  {
+    "input": "Ǆ",
+    "key": "ǆ"
+  },
+  {
+    "input": "ǅ",
+    "key": "ǆ"
+  },
+  {
+    "input": "Привет",
+    "key": "привет"
+  },
+  {
+    "input": "ПРИВЕТ",
+    "key": "привет"
+  },
+  {
+    "input": "🎉Party",
+    "key": "🎉party"
+  },
+  {
+    "input": "#Private",
+    "key": "#private"
+  },
+  {
+    "input": "deep focus",
+    "key": "deep focus"
+  },
+  {
+    "input": "Deep Focus",
+    "key": "deep focus"
+  },
+  {
+    "input": "",
+    "key": ""
+  }
+]

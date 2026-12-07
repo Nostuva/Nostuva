@@ -1,0 +1,79 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Nostuva",
+  "version": "2026.12.4",
+  "identifier": "com.nostuva.app",
+  "build": {
+    "beforeDevCommand": "bun run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "bun run build",
+    "frontendDist": "../build"
+  },
+  "plugins": {
+    "sql": {
+      "preload": ["sqlite:memories.db"]
+    },
+    "updater": {
+      "endpoints": ["https://nostuva.com/releases/latest.json"],
+      "requireSignedVersion": true
+    }
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Nostuva",
+        "backgroundColor": "#07090d",
+        "width": 1200,
+        "height": 1200,
+        "center": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "generalAutofillEnabled": false,
+        "trafficLightPosition": { "x": 18, "y": 22 }
+      }
+    ],
+    "security": {
+      "csp": {
+        "default-src": "'self' attachment://localhost http://attachment.localhost",
+        "img-src": "'self' attachment://localhost http://attachment.localhost data: blob:",
+        "media-src": "'self' attachment://localhost http://attachment.localhost http://127.0.0.1:* blob:",
+        "worker-src": "'self' blob:"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "createUpdaterArtifacts": true,
+    "android": {
+      "debugApplicationIdSuffix": ".dev"
+    },
+    "linux": {
+      "appimage": {
+        "bundleMediaFramework": true
+      },
+      "deb": {
+        "depends": [
+          "gstreamer1.0-plugins-base",
+          "gstreamer1.0-plugins-good",
+          "gstreamer1.0-plugins-bad",
+          "gstreamer1.0-libav"
+        ]
+      }
+    },
+    "windows": {
+      "webviewInstallMode": { "type": "embedBootstrapper" },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico"
+      }
+    },
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

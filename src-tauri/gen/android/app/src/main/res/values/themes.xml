@@ -1,0 +1,12 @@
+<resources>
+    <style name="Theme.app" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/nostuva_base</item>
+        <item name="android:colorBackground">@color/nostuva_base</item>
+    </style>
+
+    <style name="Theme.app.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/nostuva_base</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_lotus</item>
+        <item name="postSplashScreenTheme">@style/Theme.app</item>
+    </style>
+</resources>

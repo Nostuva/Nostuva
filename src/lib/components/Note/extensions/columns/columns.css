@@ -1,0 +1,294 @@
+.tiptap .columns-block {
+  --columns-gap: max(16px, 1.2em);
+  position: relative;
+  margin: 0.15em 0;
+  border-radius: 6px;
+  container: columns-block / inline-size;
+}
+
+.tiptap .columns-scroll {
+  margin: -6px;
+  padding: 6px;
+  scroll-padding-inline: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--fade-left, 0px),
+    #000 calc(100% - var(--fade-right, 0px)),
+    transparent
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--fade-left, 0px),
+    #000 calc(100% - var(--fade-right, 0px)),
+    transparent
+  );
+}
+
+.tiptap .columns-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.tiptap .columns-grid {
+  display: grid;
+  grid-template-columns: var(--columns-template);
+  column-gap: var(--columns-gap);
+  align-items: start;
+}
+
+.tiptap .columns-column {
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.tiptap
+  .columns-column:has(
+    > p:only-child > br.ProseMirror-trailingBreak:only-child
+  ) {
+  border-radius: 6px;
+  outline: 1px dashed rgb(255 255 255 / 0.22);
+  outline-offset: 5px;
+}
+
+.tiptap .columns-column > :first-child {
+  margin-top: 0;
+}
+
+.tiptap .columns-column > :last-child {
+  margin-bottom: 0;
+}
+
+.tiptap .columns-column > :first-child :is(img, .editor-image) {
+  margin-top: 0;
+}
+
+.tiptap .columns-column > :last-child :is(img, .editor-image) {
+  margin-bottom: 0;
+}
+
+.tiptap .columns-column > .tableWrapper:first-child table {
+  margin-top: 0;
+}
+
+.tiptap .columns-column > .tableWrapper:last-child table {
+  margin-bottom: 0;
+}
+
+.tiptap .columns-gutter {
+  display: none;
+}
+
+.tiptap .columns-dots {
+  display: none;
+  justify-content: center;
+  margin-top: 2px;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tiptap .columns-block.is-overflowing .columns-dots {
+  display: flex;
+}
+
+.tiptap .columns-dots i {
+  position: relative;
+  width: 24px;
+  height: 32px;
+}
+
+.tiptap .columns-dots i::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.2);
+  transition: background-color 150ms ease-out;
+}
+
+.tiptap .columns-dots i.on::after {
+  background: var(--nk-cyan);
+}
+
+@media (hover: hover) {
+  .tiptap .columns-dots i:not(.on):hover::after {
+    background: rgb(255 255 255 / 0.5);
+  }
+}
+
+.tiptap .columns-block.ProseMirror-selectednode {
+  outline: 1px solid rgb(127 208 240 / 0.45);
+  outline-offset: 4px;
+}
+
+@container columns-block (min-width: 600px) {
+  .tiptap .columns-block:not(.is-overflowing) .columns-gutter {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(
+      (100% - (var(--columns-count) - 1) * var(--columns-gap)) *
+        var(--gutter-position) + (var(--gutter-index) + 0.5) *
+        var(--columns-gap)
+    );
+    display: flex;
+    width: var(--columns-gap);
+    align-items: center;
+    justify-content: center;
+    transform: translateX(-50%);
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+    outline: none;
+  }
+
+  .tiptap .columns-gutter::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -10px;
+    right: -10px;
+  }
+
+  .tiptap .columns-gutter::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 1px;
+    background: var(--nk-hairline);
+    opacity: 0;
+    transition: opacity 150ms ease-out;
+  }
+
+  .tiptap .columns-grip {
+    position: relative;
+    width: 4px;
+    height: 28px;
+    border-radius: 2px;
+    background: var(--nk-cyan);
+    opacity: 0;
+    transform: scaleX(0.75);
+    transition:
+      opacity 150ms ease-out,
+      transform 150ms ease-out;
+  }
+
+  .tiptap .columns-readout {
+    position: absolute;
+    top: 0.25rem;
+    left: calc(50% + 10px);
+    padding: 2px 6px;
+    border: 1px solid var(--nk-hairline);
+    border-radius: var(--nk-radius-inner);
+    background: var(--nk-surface-raised);
+    color: var(--nk-cyan-soft);
+    font-size: var(--nk-text-label);
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 150ms ease-out;
+  }
+
+  .tiptap .columns-block.is-active .columns-gutter::before,
+  .tiptap .columns-block:hover .columns-gutter::before,
+  .tiptap .columns-gutter:focus-visible::before,
+  .tiptap .columns-gutter.is-dragging::before {
+    opacity: 1;
+  }
+
+  .tiptap .columns-gutter.is-dragging::before,
+  .tiptap .columns-gutter:focus-visible::before {
+    background: rgb(127 208 240 / 0.5);
+  }
+
+  .tiptap .columns-gutter.is-snapped::before {
+    background: var(--nk-cyan);
+  }
+
+  .tiptap .columns-gutter:hover .columns-grip,
+  .tiptap .columns-gutter:focus-visible .columns-grip,
+  .tiptap .columns-gutter.is-dragging .columns-grip {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+
+  .tiptap .columns-gutter.is-dragging .columns-readout {
+    opacity: 1;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  @container columns-block (min-width: 600px) {
+    .tiptap .columns-block:hover .columns-grip {
+      opacity: 0.55;
+      transform: scaleX(1);
+    }
+
+    .tiptap .columns-block:hover .columns-gutter:hover .columns-grip {
+      opacity: 1;
+    }
+  }
+}
+
+@media (pointer: coarse) {
+  .tiptap .columns-block {
+    --columns-floor: 140px;
+  }
+
+  .tiptap .columns-gutter {
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tiptap .columns-dots i::after,
+  .tiptap .columns-gutter::before,
+  .tiptap .columns-grip,
+  .tiptap .columns-readout {
+    transition: none;
+  }
+}
+
+.tiptap .ProseMirror-gapcursor {
+  display: none;
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+}
+
+.tiptap .ProseMirror-gapcursor::after {
+  content: "";
+  display: block;
+  position: absolute;
+  top: -2px;
+  width: 20px;
+  border-top: 1px solid white;
+  animation: columns-gapcursor-blink 1.1s steps(2, start) infinite;
+}
+
+.tiptap.ProseMirror-focused .ProseMirror-gapcursor {
+  display: block;
+}
+
+@keyframes columns-gapcursor-blink {
+  to {
+    visibility: hidden;
+  }
+}

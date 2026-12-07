@@ -1,0 +1,7 @@
+{
+  "bundle": {
+    "resources": {
+      "models/LFM2p5-VL/tokenizer.json": "models/LFM2p5-VL/tokenizer.json"
+    }
+  }
+}

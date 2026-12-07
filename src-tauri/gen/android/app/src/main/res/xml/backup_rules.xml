@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="root" path="app_webview" />
+    <exclude domain="root" path="link-browser" />
+    <exclude domain="file" path="link-share-inbox.sqlite" />
+    <exclude domain="file" path="link-share-inbox.sqlite-journal" />
+    <exclude domain="file" path="link-share-inbox.sqlite-wal" />
+    <exclude domain="file" path="link-share-inbox.sqlite-shm" />
+</full-backup-content>

@@ -1,0 +1,31 @@
+{
+  "arrowParens": "avoid",
+  "plugins": [
+    "prettier-plugin-rust",
+    "prettier-plugin-svelte",
+    "prettier-plugin-sql",
+    "prettier-plugin-tailwindcss"
+  ],
+  "overrides": [
+    {
+      "files": "*.svelte",
+      "options": {
+        "parser": "svelte"
+      }
+    },
+    {
+      "files": [
+        "src/lib/components/cards/**",
+        "src/lib/memory/**",
+        "src/lib/motion/**"
+      ],
+      "options": {
+        "useTabs": true,
+        "singleQuote": true,
+        "trailingComma": "none",
+        "printWidth": 100,
+        "arrowParens": "always"
+      }
+    }
+  ]
+}

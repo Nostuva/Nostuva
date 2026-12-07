@@ -1,0 +1,99 @@
+{
+  "ffmpeg": {
+    "version": "6.1.6",
+    "url": "https://ffmpeg.org/releases/ffmpeg-6.1.6.tar.xz",
+    "sha256": "d4fcb164028dd3beee5d92c0ac72e46aac6973c75ea12dc14de07bf8f407370a",
+    "configure": [
+      "--prefix=/usr", "--libdir=/usr/lib",
+      "--disable-autodetect", "--disable-gpl", "--disable-nonfree", "--disable-version3",
+      "--disable-static", "--enable-shared", "--enable-pic", "--disable-programs",
+      "--disable-doc", "--disable-debug", "--disable-everything", "--enable-decoders",
+      "--enable-demuxers", "--enable-parsers", "--enable-protocol=file",
+      "--disable-encoders", "--disable-muxers", "--disable-filters", "--disable-devices",
+      "--disable-network", "--enable-pthreads", "--enable-zlib"
+    ]
+  },
+  "gstLibav": {
+    "version": "1.24.13",
+    "url": "https://gstreamer.freedesktop.org/src/gst-libav/gst-libav-1.24.13.tar.xz",
+    "sha256": "150e2b70588fa32a1294f42665756f2175417ce4b5988e2c2081b683719aa6c1"
+  },
+  "plugins": [
+    "app", "audioconvert", "audiofx", "audiomixer", "audioparsers", "audiorate",
+    "audioresample", "audiotestsrc", "autodetect", "coreelements", "deinterlace",
+    "encoding", "id3demux", "interleave", "isomp4", "jpeg", "libav", "matroska",
+    "mpg123", "ogg", "opus", "playback", "png", "pulseaudio", "rawparse",
+    "subparse", "theora", "typefindfunctions", "video4linux2", "videoconvertscale",
+    "videorate", "videotestsrc", "volume", "vorbis", "vpx", "wavparse"
+  ],
+  "pluginLicenses": ["LGPL"],
+  "gtkInputModules": [
+    "im-am-et.so", "im-broadway.so", "im-cedilla.so", "im-cyrillic-translit.so",
+    "im-inuktitut.so", "im-ipa.so", "im-multipress.so", "im-thai.so",
+    "im-ti-er.so", "im-ti-et.so", "im-viqr.so", "im-wayland.so", "im-xim.so"
+  ],
+  "pixbufLoaders": [
+    "libpixbufloader-ani.so", "libpixbufloader-bmp.so", "libpixbufloader-gif.so",
+    "libpixbufloader-icns.so", "libpixbufloader-ico.so", "libpixbufloader-pnm.so",
+    "libpixbufloader-qtif.so", "libpixbufloader-svg.so", "libpixbufloader-tga.so",
+    "libpixbufloader-xbm.so", "libpixbufloader-xpm.so"
+  ],
+  "gioModules": ["libgiognutls.so", "libgiolibproxy.so", "libdconfsettings.so"],
+  "hostRuntimeLibraries": ["libatomic.so.1"],
+  "schemas": [
+    "org.gtk.Settings.ColorChooser.gschema.xml", "org.gtk.Settings.Debug.gschema.xml",
+    "org.gtk.Settings.EmojiChooser.gschema.xml", "org.gtk.Settings.FileChooser.gschema.xml"
+  ],
+  "libraries": {
+    "LGPL-2.1-or-later": [
+      "libapparmor", "libasyncns", "libatk-1.0", "libatk-bridge-2.0", "libatspi",
+      "libavcodec", "libavdevice", "libavfilter", "libavformat", "libavutil",
+      "libblkid", "libdatrie", "libenchant-2", "libgcrypt", "libgdk-3",
+      "libgdk_pixbuf-2.0", "libgio-2.0", "libglib-2.0", "libgmodule-2.0",
+      "libgnutls", "libgobject-2.0", "libgstallocators-1.0", "libgstapp-1.0",
+      "libgstaudio-1.0", "libgstbase-1.0", "libgstfft-1.0", "libgstgl-1.0",
+      "libgstpbutils-1.0", "libgstreamer-1.0", "libgstriff-1.0", "libgstrtp-1.0",
+      "libgsttag-1.0", "libgstvideo-1.0", "libgtk-3", "libgudev-1.0", "libhyphen",
+      "libjavascriptcoregtk-4.1", "libkeyutils", "libmanette-0.2", "libmount",
+      "libmp3lame", "libmpg123", "libpango-1.0", "libpangocairo-1.0",
+      "libpangoft2-1.0", "libproxy", "libpulse", "libpulsecommon", "libpxbackend-1.0",
+      "librsvg-2", "librtmp", "libseccomp", "libsecret-1", "libsndfile", "libsoup-3.0",
+      "libssh", "libswresample", "libswscale", "libsystemd", "libtasn1", "libthai",
+      "libudev", "libv4l2", "libv4lconvert", "libwebkit2gtk-4.1"
+    ],
+    "LGPL-3.0-or-later": ["libdw", "libelf", "libhogweed", "libidn2", "libnettle", "libunistring"],
+    "MIT": [
+      "libXau", "libXcomposite", "libXcursor", "libXdamage", "libXdmcp", "libXext",
+      "libXfixes", "libXi", "libXinerama", "libXrandr", "libXrender", "libbrotlicommon",
+      "libbrotlidec", "libduktape", "libepoxy", "libevdev", "libffi", "libharfbuzz-icu",
+      "liblcms2", "libnghttp2", "libpixman-1", "libpsl", "libunwind", "libwayland-cursor",
+      "libwayland-egl", "libwayland-server", "libxcb-render", "libxcb-shm", "libxkbcommon",
+      "libxml2", "libxslt"
+    ],
+    "BSD-3-Clause": [
+      "libFLAC", "libcap", "libgssapi_krb5", "libk5crypto", "libkrb5", "libkrb5support",
+      "libogg", "libopus", "liborc-0.4", "libsharpyuv", "libtheoradec", "libtheoraenc",
+      "libvorbis", "libvorbisenc", "libvpx", "libwebp", "libwebpdemux", "libwebpmux", "libzstd"
+    ],
+    "BSD-2-Clause": ["liblz4"],
+    "BSD-3-Clause-Attribution": ["libsasl2"],
+    "Apache-2.0": ["libcrypto", "libssl"],
+    "Unicode-DFS-2016": ["libicudata", "libicui18n", "libicuuc"],
+    "OLDAP-2.8": ["liblber", "libldap"],
+    "AFL-2.1": ["libdbus-1"],
+    "MPL-1.1": ["libcairo", "libcairo-gobject"],
+    "BSD-3-Clause-Cambridge": ["libpcre2-8"],
+    "Libpng": ["libpng16"],
+    "IJG AND BSD-3-Clause": ["libjpeg"],
+    "bzip2-1.0.6": ["libbz2"],
+    "Zlib": ["libz"],
+    "MIT AND BSD-3-Clause": ["libp11-kit"],
+    "curl": ["libcurl-gnutls"],
+    "LicenseRef-Public-Domain": ["liblzma", "libselinux", "libsqlite3"]
+  },
+  "requiredFactories": [
+    "playbin3", "decodebin3", "wavparse", "opusdec", "pulsesink", "qtdemux",
+    "matroskademux", "avdec_h264", "avdec_h265", "avdec_aac", "vp8enc",
+    "vp9enc", "opusenc", "webmmux", "v4l2src"
+  ]
+}
