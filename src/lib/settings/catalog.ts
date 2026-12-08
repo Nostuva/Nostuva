@@ -338,7 +338,7 @@ export const CATALOG: SettingDescriptor[] = [
     label: "Source code",
     place: "about",
     anchor: SETTING_IDS.sourceCode,
-    keywords: ["source-available", "license", "licence", "github", "fsl"],
+    keywords: ["open source", "license", "licence", "github", "mpl"],
     kind: "action",
   },
   {

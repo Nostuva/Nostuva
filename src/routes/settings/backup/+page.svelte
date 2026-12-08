@@ -28,6 +28,7 @@
     previewBackupRow,
   } from "$lib/components/Places/fx/signals.svelte";
   import { SETTING_IDS } from "$lib/settings/catalog";
+  import SafetyCopies from "./SafetyCopies.svelte";
 
   const CHECK_MARK =
     "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l3 3 5-6' fill='none' stroke='%2309090b' stroke-width='2'/%3E%3C/svg%3E\")";
@@ -265,4 +266,6 @@
       </div>
     </Row>
   </Group>
+
+  <SafetyCopies />
 </Place>

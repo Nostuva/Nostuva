@@ -34,16 +34,6 @@ export {
 } from "./backup";
 
 export {
-  getFirstSyncBackupStatus,
-  createFirstSyncBackup,
-  verifyFirstSyncBackup,
-  type CreateFirstSyncBackupResult,
-  type FirstSyncBackup,
-  type FirstSyncBackupBlocker,
-  type FirstSyncBackupStatus,
-} from "./firstSyncBackup";
-
-export {
   ingestFile,
   ingestFiles,
   ingestPath,
@@ -108,6 +98,18 @@ export {
 export {
   generateSeedPhrase,
   initializeDevice,
+  phraseJoinPending,
+  getInvitingDevice,
+  type InvitingDevice,
+  finishPhraseJoin,
+  forgetUnpairedIdentity,
+  finishDuplicateReview,
+  listDuplicates,
+  mergeDuplicateMemories,
+  mergeDuplicateSpaces,
+  type DuplicateMemoryPair,
+  type DuplicateReview,
+  type DuplicateSpacePair,
   hasDeviceIdentity,
   getSyncSecretsStatus,
   recoverSyncSecrets,
@@ -122,7 +124,14 @@ export {
   setSyncRelay,
   getRemovedDevices,
   allowRemovedDevice,
+  listSyncSnapshots,
+  deleteSyncSnapshots,
+  restoreSyncSnapshot,
+  syncWithoutSafetyCopy,
   type ConnectionPath,
+  type RejectedPeer,
+  type SafetyCopyQuestion,
+  type SyncSnapshot,
   type DeviceIdentity,
   type LinkedDevice,
   type PeerConnection,
@@ -227,3 +236,17 @@ export {
   sessionMediaUrl,
   sessionMoveToSpace,
 } from "./protectedSpaces";
+
+export {
+  NEEDS_PHRASE,
+  answerPairingRequest,
+  cancelPairingInvite,
+  copySensitive,
+  createPairingInvite,
+  hasAccountKey,
+  joinWithPairingCode,
+  unlockAccountKey,
+  type PairingFinished,
+  type PairingInvite,
+  type PairingRequest,
+} from "./pairing";

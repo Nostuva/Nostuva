@@ -51,6 +51,7 @@ pub enum SyncSecretsStatus {
 pub struct SealedSecrets {
     device_priv_enc: Vec<u8>,
     sync_enc_key_enc: Vec<u8>,
+    master_priv_enc: Option<Vec<u8>>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -137,10 +138,13 @@ pub async fn sync_secrets_status(
     Ok(assess_secrets(store, stored.as_ref()))
 }
 
+/// Seals the device's keys under a fresh wrapping key. `master_priv` is the account signing
+/// key; None leaves the device without it (it then asks for the phrase before adding a device).
 pub fn seal_device_secrets(
     store: &dyn SecretStore,
     device_priv: &[u8; 32],
     sync_enc_key: &[u8; 32],
+    master_priv: Option<&[u8; 32]>,
 ) -> Result<SealedSecrets, String> {
     let mut wrapping_key = [0u8; 32];
     rand::fill(&mut wrapping_key);
@@ -148,6 +152,9 @@ pub fn seal_device_secrets(
     let sealed = SealedSecrets {
         device_priv_enc: encrypt_secret(&wrapping_key, device_priv)?,
         sync_enc_key_enc: encrypt_secret(&wrapping_key, sync_enc_key)?,
+        master_priv_enc: master_priv
+            .map(|key| encrypt_secret(&wrapping_key, key))
+            .transpose()?,
     };
     store.set(WRAPPING_KEY_NAME, &hex::encode(wrapping_key))?;
     Ok(sealed)
@@ -159,10 +166,11 @@ pub async fn persist_sealed_secrets(
 ) -> Result<(), String> {
     sqlx::query(
         "UPDATE device_identity SET device_priv_enc = $1, sync_enc_key_enc = $2, \
-         key_wrapping_method = 'keyring_v1' WHERE id = 1",
+         master_priv_enc = $3, key_wrapping_method = 'keyring_v1' WHERE id = 1",
     )
     .bind(&sealed.device_priv_enc)
     .bind(&sealed.sync_enc_key_enc)
+    .bind(&sealed.master_priv_enc)
     .execute(pool)
     .await
     .map_err(|e| format!("Failed to store encrypted keys: {e}"))?;
@@ -176,8 +184,9 @@ pub async fn store_device_secrets(
     store: &dyn SecretStore,
     device_priv: &[u8; 32],
     sync_enc_key: &[u8; 32],
+    master_priv: Option<&[u8; 32]>,
 ) -> Result<(), String> {
-    let sealed = seal_device_secrets(store, device_priv, sync_enc_key)?;
+    let sealed = seal_device_secrets(store, device_priv, sync_enc_key, master_priv)?;
     persist_sealed_secrets(pool, &sealed).await
 }
 
@@ -193,4 +202,50 @@ pub async fn load_device_signing_key(
     let wrapping_key = require_wrapping_key(store)?;
     let key_bytes = open_key_bytes(&wrapping_key, &encrypted, "device private key")?;
     Ok(SigningKey::from_bytes(&key_bytes))
+}
+
+/// The account signing key, or None on a device set up before it was kept.
+pub async fn load_master_signing_key(
+    pool: &SqlitePool,
+    store: &dyn SecretStore,
+) -> Result<Option<SigningKey>, String> {
+    let sealed: Option<Option<Vec<u8>>> =
+        sqlx::query_scalar("SELECT master_priv_enc FROM device_identity WHERE id = 1")
+            .fetch_optional(pool)
+            .await
+            .map_err(|e| format!("Failed to read the account key: {e}"))?;
+    let Some(sealed) = sealed.ok_or("No device identity found")? else {
+        return Ok(None);
+    };
+    let wrapping_key = require_wrapping_key(store)?;
+    let bytes = open_key_bytes(&wrapping_key, &sealed, "account key")?;
+    Ok(Some(SigningKey::from_bytes(&bytes)))
+}
+
+/// Seals the account signing key under the device's current wrapping key.
+pub async fn store_master_signing_key(
+    pool: &SqlitePool,
+    store: &dyn SecretStore,
+    master_priv: &[u8; 32],
+) -> Result<(), String> {
+    let wrapping_key = require_wrapping_key(store)?;
+    sqlx::query("UPDATE device_identity SET master_priv_enc = $1 WHERE id = 1")
+        .bind(encrypt_secret(&wrapping_key, master_priv)?)
+        .execute(pool)
+        .await
+        .map_err(|e| format!("Failed to store the account key: {e}"))?;
+    Ok(())
+}
+
+pub async fn load_sync_enc_key(
+    pool: &SqlitePool,
+    store: &dyn SecretStore,
+) -> Result<[u8; 32], String> {
+    let stored = load_stored_secrets(pool)
+        .await?
+        .ok_or("No device identity found")?;
+    let encrypted = stored
+        .sync_enc_key_enc
+        .ok_or("Sync encryption key not stored")?;
+    open_key_bytes(&require_wrapping_key(store)?, &encrypted, "sync encryption key")
 }

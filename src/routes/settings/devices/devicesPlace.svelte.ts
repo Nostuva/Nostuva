@@ -2,6 +2,7 @@ import {
   getDeviceInfo,
   getSyncSecretsStatus,
   hasDeviceIdentity,
+  phraseJoinPending,
   type DeviceIdentity,
   type SyncSecretsStatus,
 } from "$commands";
@@ -10,6 +11,7 @@ function createDevicesPlace() {
   let loaded = $state(false);
   let identityExists = $state(false);
   let identity = $state<DeviceIdentity | null>(null);
+  let joinPending = $state(false);
   let secretsStatus = $state<SyncSecretsStatus>("ok");
 
   async function refreshSecretsStatus() {
@@ -25,6 +27,7 @@ function createDevicesPlace() {
     try {
       identityExists = await hasDeviceIdentity();
       identity = identityExists ? await getDeviceInfo() : null;
+      joinPending = identityExists && (await phraseJoinPending());
     } catch {
       identityExists = false;
     }
@@ -34,6 +37,7 @@ function createDevicesPlace() {
   async function identityCreated(created: DeviceIdentity | null) {
     identity = created;
     identityExists = true;
+    joinPending = false;
     await refreshSecretsStatus();
   }
 
@@ -46,6 +50,10 @@ function createDevicesPlace() {
     },
     get identity() {
       return identity;
+    },
+    /** A phrase join still looking for a device of its account. */
+    get joinPending() {
+      return joinPending;
     },
     get secretsStatus() {
       return secretsStatus;

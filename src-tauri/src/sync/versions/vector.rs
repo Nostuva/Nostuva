@@ -107,7 +107,8 @@ impl VersionVector {
     }
 
     pub fn advanced(&self, device: &DeviceId) -> (Self, i64) {
-        let dot = self.counter(device.as_str()) + 1;
+        let dot = self.counter(device.as_str()).max(super::floor::floor_for(device.as_str())) + 1;
+        super::floor::note_issued(device.as_str(), dot);
         let mut next = self.0.clone();
         next.insert(device.as_str().to_string(), dot);
         (Self(next), dot)

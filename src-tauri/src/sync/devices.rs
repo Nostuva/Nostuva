@@ -5,6 +5,8 @@ use crate::app_meta::{read_meta, write_meta};
 use crate::sync::protocol::DeviceProfile;
 
 const REMOVED_DEVICES_KEY: &str = "sync_removed_devices";
+/// The device whose code this one joined with, until it first connects.
+pub const INVITER_KEY: &str = "sync_inviter";
 const MAX_NAME_CHARS: usize = 64;
 const MAX_PLATFORM_CHARS: usize = 16;
 const UNKNOWN_PLATFORM: &str = "unknown";
@@ -26,7 +28,7 @@ fn now_millis() -> i64 {
         .as_millis() as i64
 }
 
-fn clean_name(raw: &str) -> String {
+pub fn clean_name(raw: &str) -> String {
     raw.chars()
         .filter(|c| !c.is_control())
         .take(MAX_NAME_CHARS)
@@ -35,7 +37,7 @@ fn clean_name(raw: &str) -> String {
         .to_string()
 }
 
-fn clean_platform(raw: &str) -> String {
+pub fn clean_platform(raw: &str) -> String {
     let platform: String = raw
         .chars()
         .filter(|c| c.is_ascii_alphanumeric())
@@ -47,6 +49,67 @@ fn clean_platform(raw: &str) -> String {
     } else {
         platform
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InvitingDevice {
+    pub endpoint_id: String,
+    pub device_name: String,
+    pub device_platform: String,
+}
+
+/// Keeps the name the pairing step gave the inviting device; its row only exists once it connects.
+pub async fn remember_inviter(
+    pool: &SqlitePool,
+    endpoint_id: &str,
+    name: &str,
+    platform: &str,
+) -> Result<(), String> {
+    let inviter = InvitingDevice {
+        endpoint_id: endpoint_id.to_string(),
+        device_name: clean_name(name),
+        device_platform: clean_platform(platform),
+    };
+    let raw = serde_json::to_string(&inviter).map_err(|e| e.to_string())?;
+    write_meta(pool, INVITER_KEY, &raw).await
+}
+
+pub async fn inviting_device(pool: &SqlitePool) -> Result<Option<InvitingDevice>, String> {
+    Ok(read_meta(pool, INVITER_KEY)
+        .await?
+        .and_then(|raw| serde_json::from_str(&raw).ok()))
+}
+
+/// Gives the inviting device's placeholder row the name from pairing once it connects.
+pub async fn name_inviter(
+    pool: &SqlitePool,
+    endpoint_id: &str,
+    device_pub: &[u8; 32],
+) -> Result<bool, String> {
+    let Some(inviter) = inviting_device(pool).await? else {
+        return Ok(false);
+    };
+    if inviter.endpoint_id != endpoint_id {
+        return Ok(false);
+    }
+    let named = sqlx::query(
+        "UPDATE account_devices SET device_name = $1, device_platform = $2 \
+         WHERE device_pub = $3 AND device_name = 'Device ' || device_index",
+    )
+    .bind(&inviter.device_name)
+    .bind(&inviter.device_platform)
+    .bind(&device_pub[..])
+    .execute(pool)
+    .await
+    .map_err(|e| format!("Failed to name the inviting device: {e}"))?
+    .rows_affected();
+    sqlx::query("DELETE FROM app_meta WHERE key = $1")
+        .bind(INVITER_KEY)
+        .execute(pool)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(named > 0)
 }
 
 pub async fn removed_devices(pool: &SqlitePool) -> Result<Vec<RemovedDevice>, String> {
@@ -69,6 +132,16 @@ pub async fn is_removed(pool: &SqlitePool, device_pub: &[u8; 32]) -> bool {
         .unwrap_or_default()
         .iter()
         .any(|device| device.device_pub_hex == hex)
+}
+
+pub async fn display_name(pool: &SqlitePool, device_pub: &[u8; 32]) -> String {
+    sqlx::query_scalar::<_, String>("SELECT device_name FROM account_devices WHERE device_pub = $1")
+        .bind(&device_pub[..])
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_else(|| "another device".to_string())
 }
 
 pub async fn note_authenticated_peer(
@@ -133,6 +206,26 @@ pub async fn note_profile(
     .await
     .map(|done| done.rows_affected() > 0)
     .map_err(|e| format!("Failed to save the device details: {e}"))
+}
+
+/// Marks a device removed that this library never listed (restoring a copy made before it joined).
+pub async fn remember_removed(pool: &SqlitePool, device_pub: &[u8]) -> Result<(), String> {
+    let device_pub_hex = hex::encode(device_pub);
+    let mut all = removed_devices(pool).await?;
+    if all
+        .iter()
+        .any(|device| device.device_pub_hex == device_pub_hex)
+    {
+        return Ok(());
+    }
+    all.push(RemovedDevice {
+        device_index: 0,
+        device_name: String::new(),
+        device_platform: UNKNOWN_PLATFORM.to_string(),
+        device_pub_hex,
+        removed_at: now_millis(),
+    });
+    save_removed(pool, &all).await
 }
 
 pub async fn remove_remote_device(
@@ -278,6 +371,54 @@ mod tests {
             assert!(note_profile(&pool, &hex, &laptop("Studio")).await.unwrap());
             assert!(!note_profile(&pool, &hex, &laptop(" \n ")).await.unwrap());
             assert!(!note_authenticated_peer(&pool, 9, &[2; 32]).await.unwrap());
+        });
+    }
+
+    #[test]
+    fn the_inviting_device_is_named_from_pairing_when_it_first_connects() {
+        tauri::async_runtime::block_on(async {
+            let dir = tempfile::tempdir().unwrap();
+            let pool = pool(&dir).await;
+            own_device(&pool, [1; 32]).await;
+            remember_inviter(&pool, "inviter", "Studio desktop", "Linux")
+                .await
+                .unwrap();
+            note_authenticated_peer(&pool, 7, &[3; 32]).await.unwrap();
+            assert!(!name_inviter(&pool, "someone-else", &[3; 32]).await.unwrap());
+            assert!(inviting_device(&pool).await.unwrap().is_some());
+
+            note_authenticated_peer(&pool, 9, &[2; 32]).await.unwrap();
+            assert!(name_inviter(&pool, "inviter", &[2; 32]).await.unwrap());
+
+            assert_eq!(
+                names(&pool).await,
+                vec![
+                    (7, "Device 7".to_string(), "unknown".to_string()),
+                    (9, "Studio desktop".to_string(), "linux".to_string()),
+                ]
+            );
+            assert_eq!(inviting_device(&pool).await.unwrap(), None);
+        });
+    }
+
+    #[test]
+    fn a_name_from_the_device_itself_wins_over_the_one_from_pairing() {
+        tauri::async_runtime::block_on(async {
+            let dir = tempfile::tempdir().unwrap();
+            let pool = pool(&dir).await;
+            remember_inviter(&pool, "inviter", "Old name", "linux")
+                .await
+                .unwrap();
+            note_authenticated_peer(&pool, 9, &[2; 32]).await.unwrap();
+            let profile = DeviceProfile {
+                name: "Studio".to_string(),
+                platform: "macos".to_string(),
+            };
+            note_profile(&pool, &hex::encode([2u8; 32]), &profile)
+                .await
+                .unwrap();
+            assert!(!name_inviter(&pool, "inviter", &[2; 32]).await.unwrap());
+            assert_eq!(names(&pool).await[0].1, "Studio");
         });
     }
 

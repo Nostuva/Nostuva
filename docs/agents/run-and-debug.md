@@ -135,6 +135,8 @@ iOS builds and runs in the Simulator. Physical iPhone signing and installation n
 
 Run on a Mac with Xcode. Pick one simulator and export its UDID (`xcrun simctl list devices`). Xcode 27.1 uses **DeviceHub.app**. The simulator package uses unsigned development settings.
 
+A `--no-sign` build has no Keychain entitlement, so sync shows "Sync needs a system keyring". For any sync check, build without `--no-sign` (Xcode "Sign to Run Locally").
+
 ### Start, build and run
 
 **Media must be verified in the bundled app, not only Vite dev.** Dev content skips the shipped CSP and can hide an attachment host mismatch. Use the standalone simulator build below, install `src-tauri/gen/apple/build/arm64-sim/Nostuva.app` with `xcrun simctl install "$UDID" <app-path>`, then check eager image decoding, video playback and a new stored poster while recording `securitypolicyviolation` events. Apple/Linux URLs use `attachment://localhost/<id>` to match the unchanged CSP; Android keeps its HTTP form.

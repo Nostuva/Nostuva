@@ -5,6 +5,7 @@
   import { Icon } from "$components";
   import Btn from "$lib/components/Places/ui/Btn.svelte";
   import Group from "$lib/components/Places/ui/Group.svelte";
+  import AddDevice from "./AddDevice.svelte";
   import type { DeviceIdentity } from "$commands";
   import { desktop, deviceUnknown, laptop, phone } from "$lib/assets/icons";
   import {
@@ -38,6 +39,7 @@
   const connections = $derived(syncStore.status.peerConnections);
   const others = $derived(syncStore.devices.filter(d => !d.isCurrent));
   const ordered = $derived(currentDeviceFirst(syncStore.devices));
+  const inviter = $derived(syncStore.invitingDevice);
 
   onMount(() => {
     const timer = setInterval(() => {
@@ -56,8 +58,8 @@
   <Group
     title="Trusted devices"
     note={syncStore.relayUrl === ""
-      ? "Devices with your recovery phrase. On one network they find each other at once."
-      : "Devices with your recovery phrase. On one network they find each other at once, and after that also through your relay."}
+      ? "Devices in your account. On one network they find each other at once."
+      : "Devices in your account. On one network they find each other at once, and after that also through your relay."}
   >
     {#each ordered as device (device.deviceIndex)}
       {@const connection = deviceConnection(device, connections)}
@@ -150,6 +152,31 @@
       </div>
     {/each}
 
+    {#if inviter}
+      <div
+        class="flex min-w-0 items-center gap-3 py-3"
+        data-testid="sync-inviting-device"
+      >
+        <div
+          class="flex size-10 shrink-0 items-center justify-center rounded-(--nk-radius-inner) bg-white/5 text-(--nk-cyan-soft)"
+          aria-hidden="true"
+        >
+          <Icon
+            icon={DEVICE_ICONS[deviceKind(inviter.devicePlatform)]}
+            class="size-5"
+          />
+        </div>
+        <div class="min-w-0">
+          <span class="block truncate text-[0.9rem] font-medium text-white/90">
+            {inviter.deviceName}
+          </span>
+          <span class="nk-meta mt-0.5 block">
+            {devicePlatformLabel(inviter.devicePlatform)} · Not connected yet
+          </span>
+        </div>
+      </div>
+    {/if}
+
     {#if confirming !== null}
       <p class="nk-meta py-3" role="note">
         It stops syncing with this device until you allow it again. It keeps
@@ -157,12 +184,13 @@
       </p>
     {/if}
 
-    {#if others.length === 0}
+    {#if !inviter && others.length === 0}
       <p class="nk-body py-3">
-        No other device yet. Open Nostuva on another device and enter your
-        recovery phrase there.
+        No other device yet. Add one with a code from this device.
       </p>
     {/if}
+
+    <AddDevice />
 
     {#if syncStore.removedDevices.length > 0}
       <div class="py-3">
@@ -192,7 +220,7 @@
 
     {#if identity}
       <div class="py-3">
-        <p class="nk-meta">Identity fingerprint</p>
+        <p class="nk-meta">Account fingerprint</p>
         <p class="mt-1 font-mono text-[0.75rem] text-white/60">
           {identity.masterPubHex.slice(0, 16)}...
         </p>

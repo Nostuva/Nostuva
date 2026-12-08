@@ -1025,7 +1025,10 @@ pub(crate) async fn replace_bytes(
             .await
             .map_err(|e| format!("Failed to count old attachment refs: {}", e))?;
 
-    if old_refs.0 == 0 && old_relpath != new_relpath {
+    let old_held = crate::sync::snapshots::holds::is_held(pool, &old_hash)
+        .await
+        .map_err(|e| format!("Failed to check safety copies: {e}"))?;
+    if old_refs.0 == 0 && old_relpath != new_relpath && !old_held {
         let old_full_path = attachments_dir.join(&old_relpath);
         if let Err(e) = fs::remove_file(&old_full_path) {
             log::warn!(
@@ -2118,6 +2121,7 @@ pub(crate) async fn replace_memory_media(
     expected_hash: &str,
     bytes: &[u8],
     mime: &str,
+    release_from_safety_copies: bool,
 ) -> Result<bool, String> {
     let hash = compute_hash(bytes);
     let mut tx = pool
@@ -2247,6 +2251,9 @@ pub(crate) async fn replace_memory_media(
         )?),
         None => None,
     };
+    if release_from_safety_copies {
+        crate::sync::snapshots::holds::let_go_of(&mut *tx, &old_hash).await?;
+    }
     tx.commit().await.map_err(|error| error.to_string())?;
     if let Some(created) = &mut created {
         created.committed();
@@ -2283,7 +2290,10 @@ async fn remove_replaced_media_files(
         .fetch_one(&mut *tx)
         .await
         .map_err(|error| error.to_string())?;
-        if !in_use {
+        let held = crate::sync::snapshots::holds::path_is_held(&mut *tx, &path)
+            .await
+            .map_err(|error| error.to_string())?;
+        if !in_use && !held {
             crate::vault_files::remove_file_and_empty_parents(attachments, &path)
                 .map_err(|error| error.to_string())?;
         }

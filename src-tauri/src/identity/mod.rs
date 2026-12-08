@@ -21,7 +21,7 @@ pub async fn initialize_identity(
 
 const MAX_DEVICE_INDEX: u32 = 1 << 31;
 
-async fn fresh_device_index(pool: &SqlitePool) -> Result<u32, String> {
+pub async fn fresh_device_index(pool: &SqlitePool) -> Result<u32, String> {
     let known: Vec<i64> = sqlx::query_scalar("SELECT device_index FROM account_devices")
         .fetch_all(pool)
         .await
@@ -42,29 +42,68 @@ pub async fn create_identity(
 ) -> Result<DeviceIdentityResponse, String> {
     seed::validate_seed_phrase(seed_phrase)?;
     let raw_seed = seed::mnemonic_to_seed(seed_phrase)?;
-
-    let (master_signing, master_pub) = keys::derive_master_keypair(&raw_seed);
+    let (master_signing, _) = keys::derive_master_keypair(&raw_seed);
     let (_, x25519_pub) = keys::derive_x25519_keypair(&raw_seed);
-
     let device_index = fresh_device_index(pool).await?;
+    let (device_signing, _) = keys::derive_device_keypair(&raw_seed, device_index);
+    let account = AccountKeys {
+        master: master_signing,
+        x25519_pub: *x25519_pub.as_bytes(),
+        sync_enc_key: keys::derive_sync_enc_key(&raw_seed),
+    };
+    store_identity(pool, store, &account, device_index, &device_signing, device_name).await
+}
 
-    let (device_signing, device_pub) = keys::derive_device_keypair(&raw_seed, device_index);
+/// What a device needs of the account: the signing key, and the two values derived from the
+/// phrase that every device stores.
+pub struct AccountKeys {
+    pub master: ed25519_dalek::SigningKey,
+    pub x25519_pub: [u8; 32],
+    pub sync_enc_key: [u8; 32],
+}
 
-    let now = std::time::SystemTime::now()
+/// Sets up a device added by pairing: its key is derived from the account signing key.
+pub async fn create_paired_identity(
+    pool: &SqlitePool,
+    store: &dyn SecretStore,
+    account: &AccountKeys,
+    device_index: u32,
+    device_name: &str,
+) -> Result<DeviceIdentityResponse, String> {
+    let (device_signing, _) = keys::derive_paired_device_keypair(&account.master, device_index);
+    store_identity(pool, store, account, device_index, &device_signing, device_name).await
+}
+
+pub fn now_millis() -> Result<i64, String> {
+    Ok(std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_err(|e| format!("Time error: {e}"))?
-        .as_millis() as i64;
+        .as_millis() as i64)
+}
 
-    let device_cert = keys::sign_device_cert(&master_signing, &device_pub, device_index, now);
-
-    let sync_enc_key = keys::derive_sync_enc_key(&raw_seed);
-    let sealed = keystore::seal_device_secrets(store, &device_signing.to_bytes(), &sync_enc_key)?;
+async fn store_identity(
+    pool: &SqlitePool,
+    store: &dyn SecretStore,
+    account: &AccountKeys,
+    device_index: u32,
+    device_signing: &ed25519_dalek::SigningKey,
+    device_name: &str,
+) -> Result<DeviceIdentityResponse, String> {
+    let now = now_millis()?;
+    let master_pub = account.master.verifying_key();
+    let device_pub = device_signing.verifying_key();
+    let device_cert = keys::sign_device_cert(&account.master, &device_pub, device_index, now);
+    let sealed = keystore::seal_device_secrets(
+        store,
+        &device_signing.to_bytes(),
+        &account.sync_enc_key,
+        Some(&account.master.to_bytes()),
+    )?;
 
     let platform = get_platform();
 
     let master_pub_bytes = master_pub.to_bytes();
     let device_pub_bytes = device_pub.to_bytes();
-    let x25519_pub_bytes = x25519_pub.as_bytes();
 
     // Insert device identity (singleton)
     sqlx::query(
@@ -78,7 +117,7 @@ pub async fn create_identity(
     .bind(&master_pub_bytes[..])
     .bind(&device_pub_bytes[..])
     .bind(&device_cert)
-    .bind(&x25519_pub_bytes[..])
+    .bind(&account.x25519_pub[..])
     .bind(now)
     .execute(pool)
     .await
@@ -152,7 +191,7 @@ pub async fn has_identity(app: &AppHandle) -> Result<bool, String> {
     Ok(row.get::<i64, _>("cnt") > 0)
 }
 
-fn get_platform() -> String {
+pub fn get_platform() -> String {
     #[cfg(target_os = "macos")]
     return "macos".to_string();
     #[cfg(target_os = "linux")]
@@ -171,4 +210,80 @@ fn get_platform() -> String {
         target_os = "ios"
     )))]
     return "unknown".to_string();
+}
+
+/// Undoes a phrase join that found no device of the account. Refused once any device of
+/// the account has connected or this device has made a sync version.
+/// Set while a phrase join looks for a device of the account, until it finds one or the
+/// person sets up anyway; the Devices page reopens the search until then.
+pub const PHRASE_JOIN_PENDING: &str = "phrase_join_pending";
+
+pub async fn forget_unpaired_identity(pool: &SqlitePool) -> Result<(), String> {
+    let met: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM account_devices
+                        WHERE device_pub != (SELECT device_pub FROM device_identity WHERE id = 1))
+             OR EXISTS(SELECT 1 FROM sync_versions
+                        WHERE origin_device = (SELECT lower(hex(device_pub)) FROM device_identity WHERE id = 1))",
+    )
+    .fetch_one(pool)
+    .await
+    .map_err(|e| format!("Couldn't check this device's sync history: {e}"))?;
+    if met {
+        return Err(
+            "This device has already met your other devices, so its account stays.".to_string(),
+        );
+    }
+    let mut tx = pool.begin().await.map_err(|e| e.to_string())?;
+    for statement in [
+        "DELETE FROM device_identity",
+        "DELETE FROM account_devices",
+        "DELETE FROM sync_device_merges",
+        "DELETE FROM app_meta WHERE key IN ('sync_enabled', 'sync_known_peers', 'sync_peer_addresses',
+                                            'phrase_join_pending', 'duplicate_review_due',
+                                            'sync_inviter')",
+    ] {
+        sqlx::query(statement)
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| e.to_string())?;
+    }
+    tx.commit().await.map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::secrets::testing::MemoryStore;
+
+    const PHRASE: &str =
+        "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
+
+    #[tokio::test]
+    async fn a_phrase_join_that_met_no_device_can_be_forgotten_but_not_after_one_answered() {
+        let dir = tempfile::tempdir().unwrap();
+        let pool = crate::testing::migrated_pool(&dir.path().join("test.db")).await;
+        let store = MemoryStore::default();
+        create_identity(&pool, &store, PHRASE, "Laptop")
+            .await
+            .unwrap();
+        forget_unpaired_identity(&pool).await.unwrap();
+        assert!(!has_identity_in(&pool).await);
+
+        create_identity(&pool, &store, PHRASE, "Laptop")
+            .await
+            .unwrap();
+        crate::sync::devices::note_authenticated_peer(&pool, 77, &[9; 32])
+            .await
+            .unwrap();
+        assert!(forget_unpaired_identity(&pool).await.is_err());
+        assert!(has_identity_in(&pool).await);
+    }
+
+    async fn has_identity_in(pool: &SqlitePool) -> bool {
+        sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM device_identity")
+            .fetch_one(pool)
+            .await
+            .unwrap()
+            > 0
+    }
 }

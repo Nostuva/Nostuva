@@ -3,7 +3,7 @@ import { error as logError } from "@tauri-apps/plugin-log";
 
 export const SOURCE_CODE_URL = "https://github.com/Nostuva/Nostuva";
 export const SOURCE_LICENSE_NOTE =
-  "Source-available under the Functional Source License (FSL-1.1-ALv2). Each release becomes Apache 2.0 two years after it is published.";
+  "Open source under the Mozilla Public License 2.0 (MPL-2.0).";
 
 export async function openSourceCode(): Promise<void> {
   try {

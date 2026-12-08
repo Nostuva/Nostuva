@@ -405,6 +405,58 @@ async fn a_file_of_an_unresolved_conflict_branch_is_kept_until_the_conflict_is_r
 }
 
 #[tokio::test]
+async fn a_safety_copy_taken_during_a_conflict_keeps_the_other_side_s_file_through_restore() {
+    use crate::sync::snapshots::{before_first_pull, list, prepare_restore, SnapshotPlace};
+    let a = Peer::new("device-a").await;
+    let b = Peer::new("device-b").await;
+    a.add_note("shared", "Shared", "original").await;
+    settle(&a, &b).await;
+    let hash = a.add_file("shared", &noise(500_000, 4), false).await;
+    a.set_body("shared", "edited on a with a picture").await;
+    b.set_body("shared", "edited on b").await;
+    pull_between(&b, &a).await.unwrap();
+    assert_eq!(b.open_conflicts().await, 1);
+
+    crate::testing::record_applied_migrations(b.pool()).await;
+    let mut place = SnapshotPlace::beside(&b.attachments());
+    place.free_space = |_| Some(u64::MAX);
+    before_first_pull(b.pool(), &place, &[9; 32], "Tablet")
+        .await
+        .unwrap();
+    let mut conn = b.pool().acquire().await.unwrap();
+    let conflict = open_conflicts(&mut conn).await.unwrap().remove(0);
+    let mine = b.aggregate_bytes("shared").await.unwrap();
+    record_resolution(
+        &mut conn,
+        &b.id,
+        &conflict.conflict_id,
+        &conflict.local_version_id,
+        &conflict.remote_version_id,
+        Some(&mine),
+    )
+    .await
+    .unwrap();
+    prune_payloads(&mut conn).await.unwrap();
+    drop(conn);
+    let swept = collect(&b, &eager()).await;
+    assert_eq!(swept.stray_files_removed, 0);
+    assert!(destination_of(&b, &hash).is_file(), "held for the copy");
+
+    let config = tempfile::tempdir().unwrap();
+    let id = list(b.pool()).await.unwrap()[0].id.clone();
+    let staged = prepare_restore(b.pool(), &place, &id, config.path(), false)
+        .await
+        .unwrap();
+    let local = b.attachments().parent().unwrap().to_path_buf();
+    crate::commands::backup::restore::stage_at(config.path(), staged.path()).unwrap();
+    crate::commands::backup::restore::apply_at(config.path(), &local).unwrap();
+    assert!(
+        destination_of(&b, &hash).is_file(),
+        "the restored conflict still has its file"
+    );
+}
+
+#[tokio::test]
 async fn collection_sweeps_stale_and_foreign_partials_and_keeps_fresh_ones() {
     let receiver = Peer::new("device-b").await;
     let dir = partial_dir(&receiver);

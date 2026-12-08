@@ -2,10 +2,12 @@ import type {
   ConnectionPath,
   LinkedDevice,
   PeerConnection,
+  SafetyCopyQuestion,
   SyncRelay,
+  SyncSnapshot,
   SyncStatus,
 } from "$lib/commands/sync";
-import type { FirstSyncBackupBlocker } from "$lib/commands/firstSyncBackup";
+import { formatDate } from "../utils/formatDate";
 
 export const PROTECTED_SPACES_NOTE =
   "Protected spaces need their own password on this device.";
@@ -99,6 +101,15 @@ export function syncView(status: SyncStatus, hasRelay = false): SyncView {
       };
     }
     case "idle":
+      if (status.safetyCopy) {
+        return {
+          tone: "warn",
+          headline: "Needs your answer",
+          detail: `${status.safetyCopy.deviceName} waits until you answer about the safety copy.`,
+          canSyncNow: true,
+          canRetry: false,
+        };
+      }
       if (status.lastSyncedAt === null) {
         return {
           tone: "busy",
@@ -246,37 +257,61 @@ export function currentDeviceFirst(devices: LinkedDevice[]): LinkedDevice[] {
   ];
 }
 
-export type BackupStep =
-  | { kind: "ready" }
-  | { kind: "wait-for-restart" }
-  | { kind: "create"; replacesExisting: boolean };
-
-export function backupStep(
-  blockers: FirstSyncBackupBlocker[],
-  ready: boolean,
-): BackupStep {
-  if (ready) return { kind: "ready" };
-  if (blockers.includes("pendingRestore")) return { kind: "wait-for-restart" };
-  const staleBackup = blockers.some(
-    blocker =>
-      blocker === "backupFileMissing" ||
-      blocker === "backupFileChanged" ||
-      blocker === "backupSchemaUnsupported",
-  );
-  return { kind: "create", replacesExisting: staleBackup };
+export function snapshotTitle(
+  snapshot: Pick<SyncSnapshot, "deviceName" | "createdAt">,
+): string {
+  const day = formatDate(snapshot.createdAt, { year: "always" });
+  return `Before syncing with ${snapshot.deviceName}, ${day}`;
 }
 
-export function backupStepCopy(step: BackupStep): string | null {
-  switch (step.kind) {
-    case "wait-for-restart":
-      return "A restored backup is waiting. Close Nostuva fully and reopen it to finish the restore, then turn sync on.";
-    case "create":
-      return step.replacesExisting
-        ? "The backup made for sync is missing or has changed. Make a new one before turning sync on."
-        : null;
-    case "ready":
-      return null;
+export function safetyCopyQuestion(question: SafetyCopyQuestion): {
+  title: string;
+  detail: string;
+} {
+  if (question.reason === "no_room") {
+    return {
+      title: "No room for a safety copy. Sync anyway?",
+      detail: `Before the first sync with ${question.deviceName}, this device keeps a copy of its library. There isn't enough free space for it.`,
+    };
   }
+  return {
+    title: "Couldn't make a safety copy. Sync anyway?",
+    detail:
+      `Before the first sync with ${question.deviceName}, this device keeps a copy of its library. ${question.detail ?? ""}`.trim(),
+  };
+}
+
+export const ACCOUNT_MISMATCH_WINDOW_MS = 10 * 60_000;
+
+export const ACCOUNT_MISMATCH_NOTE =
+  "A device nearby uses a different recovery phrase, so it can't sync with this one. Set it up again with this account's phrase, or add it with a code from this device.";
+
+export function showsAccountMismatch(status: SyncStatus, now: number): boolean {
+  const rejected = status.rejectedPeer;
+  return (
+    !!rejected &&
+    rejected.accountMismatch &&
+    now - rejected.at < ACCOUNT_MISMATCH_WINDOW_MS
+  );
+}
+
+export const JOIN_SEARCH_MS = 45_000;
+
+export type JoinSearch = "looking" | "found" | "not-found";
+
+/** After joining with a phrase: found once a device of the account answers. */
+export function joinSearch(
+  status: SyncStatus,
+  startedAt: number,
+  now: number,
+): JoinSearch {
+  if (status.connectedPeers.length > 0) return "found";
+  if (
+    status.rejectedPeer?.accountMismatch &&
+    status.rejectedPeer.at >= startedAt
+  )
+    return "not-found";
+  return now - startedAt >= JOIN_SEARCH_MS ? "not-found" : "looking";
 }
 
 export function relayFromDraft(draft: string): SyncRelay {

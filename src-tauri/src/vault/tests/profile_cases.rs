@@ -179,3 +179,14 @@ fn a_retired_profile_stays_retired_whatever_it_merges_with() {
     let bytes = seal_profile(&space(), &retired).unwrap().bytes;
     assert!(open_profile(&space(), &bytes).unwrap().retired);
 }
+
+#[test]
+fn a_profile_revision_after_a_restore_counts_above_the_floor() {
+    use crate::sync::versions::{floor, DeviceId};
+
+    let device = DeviceId::parse("profile-restored").unwrap();
+    floor::raise(device.as_str(), 40);
+    let mut base = profile();
+    base.record_revision(&device, None).unwrap();
+    assert_eq!(base.vector.counter(device.as_str()), 41);
+}

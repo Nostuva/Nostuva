@@ -75,6 +75,9 @@ async fn scrub_device_state(pool: &SqlitePool) -> Result<(), String> {
         "account_devices",
         "device_identity",
         "first_sync_backup",
+        "sync_snapshot_files",
+        "sync_snapshots",
+        "sync_device_merges",
         "link_capture_jobs",
         "link_creation_receipts",
         "automatic_space_matches",
@@ -96,6 +99,14 @@ async fn scrub_device_state(pool: &SqlitePool) -> Result<(), String> {
                 .map_err(|e| e.to_string())?;
         }
     }
+    sqlx::query("DELETE FROM app_meta WHERE key IN ($1, $2, $3, $4)")
+        .bind(crate::sync::transport::persisted::PEER_ADDRESSES_KEY)
+        .bind(crate::sync::transport::persisted::LISTEN_PORT_KEY)
+        .bind(crate::identity::PHRASE_JOIN_PENDING)
+        .bind(crate::sync::devices::INVITER_KEY)
+        .execute(pool)
+        .await
+        .map_err(|e| e.to_string())?;
     let stored: Option<String> =
         sqlx::query_scalar("SELECT value FROM app_meta WHERE key = 'enrichment_settings'")
             .fetch_optional(pool)
@@ -312,6 +323,7 @@ pub(crate) fn fingerprint(mut source: impl Read) -> Result<(u64, String), String
     Ok((total, hex::encode(hash.finalize())))
 }
 
+#[cfg(test)]
 pub(crate) async fn build_archive(
     pool: &SqlitePool,
     attachments: &Path,
@@ -430,6 +442,7 @@ pub(crate) async fn open_archive(
     password: Option<String>,
     work: &Path,
     staging_parent: &Path,
+    live: Option<&SqlitePool>,
 ) -> Result<tempfile::TempDir, String> {
     let mut header = [0u8; 8];
     File::open(raw)
@@ -475,7 +488,14 @@ pub(crate) async fn open_archive(
         .map_err(|error| format!("Backup migration history does not match this app: {error}"))?;
     validate_database(&snapshot).await?;
     check_imported_files(&snapshot, &extracted.path().join("attachments"), &manifest).await?;
-    crate::sync::first_backup::marker::clear_in_restored_database(&snapshot).await?;
+    // Safety copies stay recovery points for this device whatever library it restores.
+    if let Some(live) = live {
+        crate::sync::snapshots::carry_snapshot_list(live, &snapshot).await?;
+        let held = crate::sync::snapshots::holds::all_relpaths(live).await?;
+        let list = serde_json::to_vec(&held).map_err(|e| e.to_string())?;
+        std::fs::write(extracted.path().join(restore::CARRY_FILES), list)
+            .map_err(|e| e.to_string())?;
+    }
     snapshot.close().await;
     Ok(extracted)
 }
@@ -601,7 +621,8 @@ pub async fn import_archive(app: AppHandle, password: Option<String>) -> Result<
     std::io::copy(&mut input, &mut copied).map_err(|e| e.to_string())?;
     drop(copied);
     let config = app.path().app_config_dir().map_err(|e| e.to_string())?;
-    let extracted = open_archive(&raw, password, work.path(), &config).await?;
+    let live = crate::db::get_pool(&app)?;
+    let extracted = open_archive(&raw, password, work.path(), &config, Some(&live)).await?;
     restore::stage(&app, extracted.path())?;
     crate::commands::sync::stop_running_engine(&app).await;
     log::info!("Portable backup verified and staged for next startup");

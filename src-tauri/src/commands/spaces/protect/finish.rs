@@ -93,7 +93,7 @@ async fn scrub_plaintext_files(pool: &SqlitePool, dirs: &Dirs) -> ProtectResult<
                         break;
                     }
                 }
-                if !retained {
+                if !retained && !crate::sync::snapshots::holds::path_is_held(&mut *tx, &target).await? {
                     vault_files::remove_file_and_empty_parents(&dirs.attachments, &target)?;
                 }
                 sqlx::query("DELETE FROM vault_conversion_scrub WHERE kind = $1 AND target = $2")
@@ -105,6 +105,7 @@ async fn scrub_plaintext_files(pool: &SqlitePool, dirs: &Dirs) -> ProtectResult<
                 continue;
             }
             "opened_copy" => remove_opened_copy(dirs, &target)?,
+            "image_caches" if crate::sync::snapshots::holds::is_held(pool, &target).await? => {}
             "image_caches" => {
                 let root = dirs.attachments.clone();
                 let hash = target.clone();

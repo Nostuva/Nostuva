@@ -620,8 +620,10 @@ async fn remove_unclaimed_target(ctx: &WriteContext<'_>, entry: &Entry) {
     if begin_immediate(&mut conn).await.is_err() {
         return;
     }
-    let claimed: Result<bool, sqlx::Error> =
-        sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM attachments WHERE content_hash = $1)")
+    let claimed: Result<bool, sqlx::Error> = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM attachments WHERE content_hash = $1)
+             OR EXISTS(SELECT 1 FROM sync_snapshot_files WHERE file_key = $1)",
+    )
             .bind(&entry.content_hash)
             .fetch_one(&mut *conn)
             .await;
@@ -635,7 +637,8 @@ async fn remove_unclaimed_target(ctx: &WriteContext<'_>, entry: &Entry) {
 async fn reclaim(pool: &sqlx::SqlitePool, attachments: &Path, object_id: &str) -> bool {
     let releasable: Result<bool, sqlx::Error> = sqlx::query_scalar(
         "SELECT NOT EXISTS(SELECT 1 FROM vault_restore_journal WHERE object_id = $1 AND placed IN (0, 2))
-            AND NOT EXISTS(SELECT 1 FROM vault_objects WHERE object_id = $1)",
+            AND NOT EXISTS(SELECT 1 FROM vault_objects WHERE object_id = $1)
+            AND NOT EXISTS(SELECT 1 FROM sync_snapshot_files WHERE file_key = $1)",
     )
     .bind(object_id)
     .fetch_one(pool)

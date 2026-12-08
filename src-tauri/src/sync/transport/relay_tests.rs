@@ -59,6 +59,7 @@ async fn start(
         TransportOptions {
             discovery: DiscoveryMode::Disabled,
             direct_paths,
+            port: None,
         },
     )
     .await
@@ -242,6 +243,7 @@ async fn default_config_binds_with_no_n0_address_lookup_and_no_relay() {
         TransportOptions {
             discovery: DiscoveryMode::Disabled,
             direct_paths: true,
+            port: None,
         },
     )
     .await
@@ -315,6 +317,7 @@ mod probe {
             ),
             TransportEvent::Disconnected(peer) => format!("disconnected from {}", peer.fmt_short()),
             TransportEvent::PathChanged { kind, .. } => format!("path is now {kind:?}"),
+            TransportEvent::Addresses { addresses, .. } => format!("reached at {addresses:?}"),
             TransportEvent::Rejected {
                 endpoint_id,
                 account_mismatch,
@@ -390,6 +393,7 @@ mod probe {
             TransportOptions {
                 discovery: DiscoveryMode::Disabled,
                 direct_paths: std::env::var("PROBE_RELAY_ONLY").is_err(),
+                port: None,
             },
         )
         .await

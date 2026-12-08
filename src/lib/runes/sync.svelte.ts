@@ -1,8 +1,7 @@
 import { listen } from "@tauri-apps/api/event";
 import {
   allowRemovedDevice,
-  createFirstSyncBackup,
-  getFirstSyncBackupStatus,
+  getInvitingDevice,
   getLinkedDevices,
   getRemovedDevices,
   getSyncRelay,
@@ -11,24 +10,18 @@ import {
   setSyncRelay,
   startSync,
   stopSync,
+  syncWithoutSafetyCopy,
   triggerSync,
-  type FirstSyncBackupStatus,
+  type InvitingDevice,
   type LinkedDevice,
   type RemovedDevice,
   type SyncStatus,
 } from "$commands";
 import { errorDetails } from "$lib/utils/errorDetails";
-import {
-  backupStep,
-  relayFromDraft,
-  relayUrlOf,
-  rosterSignature,
-  type BackupStep,
-} from "$lib/sync/view";
+import { relayFromDraft, relayUrlOf, rosterSignature } from "$lib/sync/view";
 import { notice } from "./activity.svelte";
 
-export type SyncPhase =
-  "idle" | "starting" | "stopping" | "backing-up" | "saving-relay";
+export type SyncPhase = "idle" | "starting" | "stopping" | "saving-relay";
 
 const STOPPED: SyncStatus = {
   state: "stopped",
@@ -41,25 +34,19 @@ const STOPPED: SyncStatus = {
   rosterRevision: 0,
   hasKnownPeers: false,
   error: null,
+  rejectedPeer: null,
+  safetyCopy: null,
 };
 
 function createSyncStore() {
   let status = $state<SyncStatus>({ ...STOPPED });
   let devices = $state<LinkedDevice[]>([]);
   let removedDevices = $state<RemovedDevice[]>([]);
-  let backup = $state<FirstSyncBackupStatus | null>(null);
+  let invitingDevice = $state<InvitingDevice | null>(null);
   let relayUrl = $state("");
   let phase = $state<SyncPhase>("idle");
-  let enableOpen = $state(false);
-  let flowError = $state<string | null>(null);
   let relayError = $state<string | null>(null);
   let loaded = $state(false);
-
-  const step = $derived<BackupStep>(
-    backup
-      ? backupStep(backup.blockers, backup.ready)
-      : { kind: "create", replacesExisting: false },
-  );
 
   async function refreshStatus() {
     status = await getSyncStatus().catch(() => status);
@@ -69,17 +56,11 @@ function createSyncStore() {
     try {
       devices = await getLinkedDevices();
       removedDevices = await getRemovedDevices();
+      invitingDevice = await getInvitingDevice();
     } catch {
       devices = [];
       removedDevices = [];
-    }
-  }
-
-  async function refreshBackup() {
-    try {
-      backup = await getFirstSyncBackupStatus();
-    } catch {
-      backup = null;
+      invitingDevice = null;
     }
   }
 
@@ -92,12 +73,7 @@ function createSyncStore() {
   }
 
   async function refresh() {
-    await Promise.all([
-      refreshStatus(),
-      refreshDevices(),
-      refreshBackup(),
-      refreshRelay(),
-    ]);
+    await Promise.all([refreshStatus(), refreshDevices(), refreshRelay()]);
     loaded = true;
   }
 
@@ -127,13 +103,10 @@ function createSyncStore() {
 
   async function start() {
     phase = "starting";
-    flowError = null;
     try {
       await startSync();
-      enableOpen = false;
       notice.silent("Sync is on");
     } catch (error) {
-      flowError = errorDetails(error);
       notice.error("Couldn't turn sync on", errorDetails(error));
     } finally {
       phase = "idle";
@@ -154,45 +127,13 @@ function createSyncStore() {
     }
   }
 
-  async function requestEnable() {
-    flowError = null;
-    await refreshBackup();
-    if (!backup) {
-      flowError = "Couldn't check whether a backup exists. Try again.";
-      enableOpen = true;
-      return;
-    }
-    if (step.kind === "ready") {
-      await start();
-      return;
-    }
-    enableOpen = true;
-  }
-
-  function cancelEnable() {
-    enableOpen = false;
-    flowError = null;
-  }
-
-  async function createBackupAndStart(password: string): Promise<boolean> {
-    phase = "backing-up";
-    flowError = null;
+  async function syncAnyway(devicePubHex: string) {
     try {
-      const result = await createFirstSyncBackup(password);
-      if (!result.completed) {
-        flowError = "No backup was saved, so sync stays off.";
-        return false;
-      }
+      await syncWithoutSafetyCopy(devicePubHex);
+      await refreshStatus();
     } catch (error) {
-      flowError = errorDetails(error);
-      await refreshBackup();
-      return false;
-    } finally {
-      phase = "idle";
+      notice.error("Couldn't start the sync", errorDetails(error));
     }
-    await refreshBackup();
-    await start();
-    return true;
   }
 
   async function syncNow() {
@@ -266,8 +207,8 @@ function createSyncStore() {
     get removedDevices() {
       return removedDevices;
     },
-    get backup() {
-      return backup;
+    get invitingDevice() {
+      return invitingDevice;
     },
     get relayUrl() {
       return relayUrl;
@@ -275,27 +216,17 @@ function createSyncStore() {
     get phase() {
       return phase;
     },
-    get enableOpen() {
-      return enableOpen;
-    },
-    get flowError() {
-      return flowError;
-    },
     get relayError() {
       return relayError;
     },
     get loaded() {
       return loaded;
     },
-    get step() {
-      return step;
-    },
     attach,
     refresh,
     refreshDevices,
-    requestEnable,
-    cancelEnable,
-    createBackupAndStart,
+    start,
+    syncAnyway,
     stop,
     syncNow,
     saveRelay,

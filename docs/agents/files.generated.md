@@ -38,18 +38,18 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src/lib/commands/conflicts.ts` | 101 | ConflictChoice, ConflictKind, ConflictBranch, ConflictEntry, ConflictContentSummary, ConflictBranchPreview, ConflictPreview, ConflictResolution, ConflictOutcome, ConflictTarget, listSyncConflicts, previewSyncConflict, resolveSyncConflict |
 | `src/lib/commands/counters.ts` | 21 | setCounterKind, convertDueCountersNow, setCounterContinueAsSince |
 | `src/lib/commands/diagnostics.ts` | 25 | saveDiagnostics, openLogsFolder, getCrashReporting, setCrashReporting, reportWebviewFailure |
-| `src/lib/commands/firstSyncBackup.ts` | 61 | FirstSyncBackupBlocker, FirstSyncBackup, FirstSyncBackupStatus, CreateFirstSyncBackupResult, getFirstSyncBackupStatus, createFirstSyncBackup, verifyFirstSyncBackup |
 | `src/lib/commands/importReport.ts` | 119 | showImportProgress, createImportReport |
-| `src/lib/commands/index.ts` | 230 |  |
+| `src/lib/commands/index.ts` | 253 |  |
 | `src/lib/commands/ingest.ts` | 265 | ingestFile, ingestPath, ingestReviewedFile, linkMemoryAttachment, replaceAttachmentBytes, IngestFilesOptions, IngestFilesResult, ingestFiles, IngestPathsOptions, ingestPaths |
 | `src/lib/commands/launch.ts` | 6 | claimOpening |
 | `src/lib/commands/links.ts` | 83 | getLinkMemory, updateLinkMemory, requestLinkCapture, createLinkMemory, getLinkFetchingEnabled, setLinkFetchingEnabled, setLinkCaptureContext, ProtectedLinkCapabilities, ProtectedLinkCaptureResult, protectedLinkCapabilities, captureProtectedLink |
 | `src/lib/commands/localMedia.ts` | 6 | localMediaBaseUrl |
-| `src/lib/commands/mediaDetails.ts` | 43 | MediaMetadata, attachmentMediaDetails, sessionMediaDetails, removeAttachmentMetadata, shareAttachment, revealAttachment |
+| `src/lib/commands/mediaDetails.ts` | 50 | MediaMetadata, attachmentMediaDetails, sessionMediaDetails, removeAttachmentMetadata, shareAttachment, revealAttachment |
 | `src/lib/commands/memories.ts` | 20 | createNoteFromDraft, setMemoryPinned, setMemoryDate |
 | `src/lib/commands/models.ts` | 48 | ModelFileStatus, ModelGroupStatus, ModelDownloadProgress, ModelDownloadState, getModelDownloadState, getModelStatus, ensureModels, forceRedownloadModels, cancelModelDownload |
 | `src/lib/commands/network.ts` | 36 | NetworkKind, TransferKind, NetworkState, getNetworkState, setOnlyOnWifi, useMobileDataOnce, acquireTransfer, releaseTransfer |
 | `src/lib/commands/openAttachment.ts` | 8 | openAttachmentInSystemPlayer |
+| `src/lib/commands/pairing.ts` | 57 | PairingInvite, PairingRequest, PairingFinished, NEEDS_PHRASE, hasAccountKey, unlockAccountKey, createPairingInvite, cancelPairingInvite, answerPairingRequest, joinWithPairingCode, copySensitive |
 | `src/lib/commands/privacy.ts` | 73 | LocationChoice, PhotoLocationPolicy, PrivacySettings, DEFAULT_PRIVACY_SETTINGS, LOCATION_DECISION_REQUIRED, getPrivacySettings, savePrivacySettings, photoCarriesLocation, photoCaptureDate, pathsCarryingLocation, treatPhotoForImport |
 | `src/lib/commands/protectedSpaces.ts` | 525 | verifyLockedPassword, unlockSpace, sessionRelockSpace, sessionRelockAll, RemovedProtection, sessionRemoveProtection, DeletePreview, sessionDeletePreview, sessionDeleteProtectedSpace, discardProtectedUnlock, sessionUnlockedSpaces, sessionSpaceView, ProtectedCoverEdit, sessionPatchSpaceProfile, ProtectedIgnoredFilter, ProtectedSearchResult, sessionSearch, sessionMemoryDetail, uploadProtectedFile, cancelProtectedUploads, sessionCollectGarbage, sessionCreateMemory, sessionSaveMemory, ProtectedPatch, sessionPatchMemory, sessionUploadPath, sessionTrashMemories, sessionRestoreMemories, sessionDeleteTrashed, sessionTrashList, StoredPoster, sessionMediaUrl, sessionSetPoster, sessionMoveIn, sessionMoveOut, sessionMoveToSpace, ProtectedAutomaticReview, sessionOpenAutomaticSpace, sessionAutomaticSpaceReview, sessionKeepAutomaticMember, sessionMoveToLockedSpace, sessionPreviewSpaceQuery, sessionSaveSpaceQuery, sessionSaveCopy, sessionSaveExport |
 | `src/lib/commands/recording.ts` | 68 | AudioInputDevice, StopVoiceRecordingResult, listAudioInputDevices, SealedRecordingTarget, startVoiceRecording, pauseVoiceRecording, resumeVoiceRecording, VoiceRecordingLevel, onVoiceRecordingLevel, stopVoiceRecording, cancelVoiceRecording |
@@ -60,7 +60,7 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src/lib/commands/settings.ts` | 92 | CloudModel, CloudKindSetting, CloudKind, CloudAiConfig, EnrichmentSettings, EnrichmentSettingsView, DEFAULT_SETTINGS, getEnrichmentSettings, saveEnrichmentSettings, clearOpenrouterApiKey, listCloudModels, cloudLibraryOffer, analyseExistingLibrary, stopLibraryAnalysis |
 | `src/lib/commands/signals.ts` | 128 | EnrichmentStats, SignalData, AutoTag, SearchResultItem, enrichMemoryManual, processPendingEnrichments, getAnalysisEnabled, getEnrichmentStatus, cancelEnrichment, getMemorySignals, getMemoryAutoTags, searchByColorHex, semanticSearch, findSimilar, extractTextOcr, ImageAnalysisStep, imageAnalysisDetails, CloudDescription, cloudDescription, removeCloudDescription |
 | `src/lib/commands/spaces.ts` | 19 | setSpaceDashboardVisibility, listDashboardHiddenMemoryIds, spaceIdForSlug, setSpaceBackdrop |
-| `src/lib/commands/sync.ts` | 138 | DeviceIdentity, LinkedDevice, generateSeedPhrase, initializeDevice, hasDeviceIdentity, SyncSecretsStatus, getSyncSecretsStatus, recoverSyncSecrets, getDeviceInfo, getLinkedDevices, removeDevice, RemovedDevice, getRemovedDevices, allowRemovedDevice, ConnectionPath, PeerConnection, SyncState, SyncProgress, SyncStatus, startSync, stopSync, getSyncStatus, SyncRelay, getSyncRelay, setSyncRelay, triggerSync |
+| `src/lib/commands/sync.ts` | 269 | DeviceIdentity, LinkedDevice, generateSeedPhrase, initializeDevice, InvitingDevice, getInvitingDevice, phraseJoinPending, finishPhraseJoin, forgetUnpairedIdentity, hasDeviceIdentity, SyncSecretsStatus, getSyncSecretsStatus, recoverSyncSecrets, getDeviceInfo, getLinkedDevices, removeDevice, RemovedDevice, getRemovedDevices, allowRemovedDevice, ConnectionPath, PeerConnection, SyncState, SyncProgress, SyncStatus, RejectedPeer, SafetyCopyQuestion, SyncSnapshot, listSyncSnapshots, deleteSyncSnapshots, restoreSyncSnapshot, syncWithoutSafetyCopy, startSync, stopSync, getSyncStatus, SyncRelay, getSyncRelay, setSyncRelay, triggerSync, DuplicateMemory, DuplicateMemoryPair, DuplicateSpace, DuplicateSpacePair, DuplicateReview, listDuplicates, mergeDuplicateMemories, mergeDuplicateSpaces, finishDuplicateReview |
 | `src/lib/commands/tagPool.ts` | 16 | TagPoolEntry, listTagPool |
 | `src/lib/commands/thumbnails.ts` | 15 | StoredThumbnail, saveAttachmentThumbnail |
 | `src/lib/commands/tracing.ts` | 27 | FrontendOperation, TraceStatus, getTraceStatus, setTraceMode, recordFrontendTiming |
@@ -237,7 +237,7 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src/lib/components/MemoryDetail/sections/FactRow.svelte` | 23 |  |
 | `src/lib/components/MemoryDetail/sections/ImageAnalysis.svelte` | 219 |  |
 | `src/lib/components/MemoryDetail/sections/InfoTagsSection.svelte` | 162 |  |
-| `src/lib/components/MemoryDetail/sections/MediaFileDetails.svelte` | 186 |  |
+| `src/lib/components/MemoryDetail/sections/MediaFileDetails.svelte` | 213 |  |
 | `src/lib/components/MemoryDetail/sections/MemoryDateRow.svelte` | 120 |  |
 | `src/lib/components/MemoryDetail/sections/MemoryDetailsSection.svelte` | 36 |  |
 | `src/lib/components/MemoryDetail/sections/MemoryInfoHeader.svelte` | 72 |  |
@@ -530,7 +530,7 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src/lib/components/Spaces/SpaceIconPicker.svelte` | 120 |  |
 | `src/lib/components/Spaces/SpaceNotice.svelte` | 55 |  |
 | `src/lib/components/Spaces/SpacePage.svelte` | 752 |  |
-| `src/lib/components/Spaces/SpacePanel.svelte` | 1191 |  |
+| `src/lib/components/Spaces/SpacePanel.svelte` | 1215 |  |
 | `src/lib/components/Spaces/SpacePickerPanel.svelte` | 299 |  |
 | `src/lib/components/Spaces/SpaceScene.svelte` | 206 |  |
 | `src/lib/components/Spaces/SpacesSection.svelte` | 543 |  |
@@ -583,7 +583,7 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src/lib/db/memories/sql.ts` | 167 | createMemoryQuery, updateMemoryQuery, getMemoryQuery, getMemoryWithAttachmentsQuery, listMemoriesWithAttachmentsQuery, listMemoryIndexQuery, CARD_NOTE_BLOCKS, cardBodyOf, voiceCardOf, cardPayloadOf, listMemoryCardsQuery, listRecentMemoryCardsQuery |
 | `src/lib/db/spaces/methods.ts` | 246 | getSpaceSummaryById, listSpaces, createSpace, deleteSpace, updateSpaceMeta, updateSpaceVisuals, addMemoriesToSpace, listMemorySpaceIds, removeMemoryFromSpace, setLockedTags, getSpace, lockSpace, resolveLockedSpacesByPassword, addMemoriesToLockedSpace |
 | `src/lib/db/spaces/sql.ts` | 277 | listSpacesQuery, getSpaceSummaryByIdQuery, getSpaceBySlugQuery, getSpaceLockedTagsQuery, getSpaceMemoriesQuery, getSpaceDetailBySlugQuery, deleteSpaceQuery, updateSpaceMetaQuery, updateSpaceVisualsQuery, updateSpaceTimestampQuery, validateAttachmentQuery, deleteLockedTagsQuery, insertLockedTagQuery, insertLockedTagsBulkQuery, listMemorySpaceIdsQuery |
-| `src/lib/db/tags.ts` | 193 | TagMeta, TagPlacement, TagWithMeta, TagPoolEntry, orderedTagNames, automaticTagKeys, getTagMeta, setTagMeta, listTagPool, listTagsByPrefix, attachTags, detachTags, removeTagFromRow, getTagsForMemory, getTagsWithMeta, getAutoTagsForMemory |
+| `src/lib/db/tags.ts` | 202 | TagMeta, TagPlacement, TagWithMeta, TagPoolEntry, orderedTagNames, automaticTagKeys, getTagMeta, setTagMeta, listTagPool, listTagsByPrefix, attachTags, applyTagBehaviours, detachTags, removeTagFromRow, getTagsForMemory, getTagsWithMeta, getAutoTagsForMemory |
 | `src/lib/db/todos.ts` | 187 | TaskState, ResetTargetScope, ResetSource, TodoMeta, TodoResetEvent, TodoResetEventTask, TodoMemoryRow, TaskItemRow, ResetSummary, TodoMemoryFilter, TaskItemFilter, ensureTodoMeta, getTodoMeta, getTodoResetEvents, getTodoResetEventTasks, listTodoMemories, listTaskItems, listMemoryTaskItems |
 | `src/lib/db/voiceNotes.ts` | 79 | getVoiceMeta, updateVoiceMeta, setVoiceTranscript |
 | `src/lib/dev/LinkDesignProbe.svelte` | 34 |  |
@@ -617,7 +617,7 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src/lib/memory/counters.ts` | 29 | DEMO_TODAY, streakHistory, trailingRun |
 | `src/lib/memory/steam.ts` | 21 | SteamDetails, steamReviewTone |
 | `src/lib/memory/wiki.ts` | 25 | WikiArticle, articleOf |
-| `src/lib/memoryStore/channels.ts` | 607 | Gate, ChannelUse, SHARED_CHANNELS |
+| `src/lib/memoryStore/channels.ts` | 613 | Gate, ChannelUse, SHARED_CHANNELS |
 | `src/lib/memoryStore/context.ts` | 22 | setMemoryStore, onProtectedRoute, memoryStore |
 | `src/lib/memoryStore/decisions.ts` | 103 | ProtectedDecision, PROTECTED_DECISIONS, ProtectedAction, protectedAllows |
 | `src/lib/memoryStore/detailData.ts` | 18 | DetailData |
@@ -634,7 +634,7 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src/lib/memoryStore/sealedBody.ts` | 66 | SealedFile, bodyForEditor, bodyForSeal |
 | `src/lib/memoryStore/sealedMaker.ts` | 65 | sealedMakerStore |
 | `src/lib/memoryStore/spaceStore.ts` | 111 | SpaceDestination, SpaceStore, SpaceImport, SpaceProfileEdit, refuseSpaceAction, setSpaceStore, spaceStore |
-| `src/lib/memoryStore/types.ts` | 117 | EmbedSource, EmbeddedFile, MemoryWriter, TagPlacement, TagWrites, CounterWrites, PlaybackSource, MediaSources, LinkStore, FileExports, MemoryStore |
+| `src/lib/memoryStore/types.ts` | 121 | EmbedSource, EmbeddedFile, MemoryWriter, TagPlacement, TagWrites, CounterWrites, PlaybackSource, MediaSources, LinkStore, FileExports, MemoryStore |
 | `src/lib/memoryStore/vaultSearch.svelte.ts` | 85 | SearchedSpace, createVaultSearch |
 | `src/lib/memoryStore/vaultSearchHandoff.ts` | 26 | searchVaultNext, takeVaultSearch |
 | `src/lib/memoryStore/vaultSpace.ts` | 197 | vaultSpaceDetail, vaultTagPool, createVaultSpaceStore |
@@ -670,7 +670,7 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src/lib/privacy/protectedFiles.ts` | 11 | reviewProtectedFiles |
 | `src/lib/privacy/reviewImport.ts` | 205 | ImportSources, ImportReview, needsMediaLocationPermission, reviewImport, applyReviewTo, earliestCaptureDate |
 | `src/lib/runes/activity.svelte.ts` | 174 | activity, notice |
-| `src/lib/runes/appStatus.svelte.ts` | 159 | appStatus |
+| `src/lib/runes/appStatus.svelte.ts` | 189 | appStatus |
 | `src/lib/runes/backupProgress.svelte.ts` | 19 | backupProgress |
 | `src/lib/runes/cardThumbnail.svelte.ts` | 113 | ThumbnailSource, createCardThumbnail, PosterSubject, CardPoster, createCardPoster |
 | `src/lib/runes/conflicts.svelte.ts` | 357 | PreviewState, ConflictNotice, LoadPhase, CopyLink, UnlockState, conflictStore |
@@ -704,7 +704,7 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src/lib/runes/shortcutDefaults.ts` | 15 | ShortcutConfig, SHORTCUT_DEFAULTS |
 | `src/lib/runes/shortcuts.svelte.ts` | 43 | shortcutsStore |
 | `src/lib/runes/spaces.svelte.ts` | 46 | sessionSpaces, sessionSpaceMemoryIds, spaceSettings |
-| `src/lib/runes/sync.svelte.ts` | 309 | SyncPhase, syncStore |
+| `src/lib/runes/sync.svelte.ts` | 240 | SyncPhase, syncStore |
 | `src/lib/runes/taskSchedules.svelte.ts` | 77 | taskSchedulesStore |
 | `src/lib/runes/taskSelection.svelte.ts` | 66 | taskSelection |
 | `src/lib/runes/uiPreferences.svelte.ts` | 63 | loadUiPreferences, uiPreferences |
@@ -786,9 +786,10 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src/lib/spaces/saveSearch.ts` | 13 | saveSearchAndLand |
 | `src/lib/spaces/scene.ts` | 18 | SPACE_SCENE_PLACE, SPACE_SCENE_GAIN, CARD_FIELD_REST_FPS, ScrollingMode, scrollingMode |
 | `src/lib/sync/conflictView.ts` | 290 | THIS_DEVICE_LABEL, ANOTHER_DEVICE_LABEL, LOCKED_SPACE_LABEL, STALE_NOTICE, RELOCKED_NOTICE, RESOLVED_ELSEWHERE_NOTICE, OpenEntry, ChoiceOption, LockedGroup, ConflictLists, isOpenEntry, splitConflicts, lockedGroupLabel, lockedCountLabel, deviceReference, isMemoryConflict, resourceLabel, conflictHeadline, choiceOptions, branchDeviceLine, deletionNote, formatChangeTime, exactChangeTime, localChangeTime, summaryFacts, missingFilesNote, summaryTitle, resolvedNotice, protectedSpaceName, conflictCountLabel |
+| `src/lib/sync/scanCode.ts` | 25 | scanQrCode, cancelScan |
 | `src/lib/sync/secretsCopy.ts` | 28 | SyncSecretsNotice, syncSecretsNotice, canStartSync |
-| `src/lib/sync/view.ts` | 290 | PROTECTED_SPACES_NOTE, RUN_YOUR_OWN_RELAY_URL, CONFLICTS_ROUTE, BOTH_APPS_OPEN_NOTE, OFFLINE_PAIRED_NOTE, OFFLINE_PAIRED_RELAY_NOTE, OFFLINE_FIRST_PAIRING_NOTE, OFFLINE_FIRST_PAIRING_RELAY_NOTE, SyncTone, SyncView, SyncProgressView, syncProgressView, syncView, rosterSignature, isSyncRunning, formatRelativeTime, DeviceConnection, deviceConnection, pathLabel, describeDeviceConnection, devicePlatformLabel, DeviceKind, deviceKind, currentDeviceFirst, BackupStep, backupStep, backupStepCopy, relayFromDraft, relayUrlOf |
-| `src/lib/trash/actions.ts` | 78 | moveMemoriesToTrash, restoreFromTrash, deleteForGood, emptyTrashForGood |
+| `src/lib/sync/view.ts` | 325 | PROTECTED_SPACES_NOTE, RUN_YOUR_OWN_RELAY_URL, CONFLICTS_ROUTE, BOTH_APPS_OPEN_NOTE, OFFLINE_PAIRED_NOTE, OFFLINE_PAIRED_RELAY_NOTE, OFFLINE_FIRST_PAIRING_NOTE, OFFLINE_FIRST_PAIRING_RELAY_NOTE, SyncTone, SyncView, SyncProgressView, syncProgressView, syncView, rosterSignature, isSyncRunning, formatRelativeTime, DeviceConnection, deviceConnection, pathLabel, describeDeviceConnection, devicePlatformLabel, DeviceKind, deviceKind, currentDeviceFirst, snapshotTitle, safetyCopyQuestion, ACCOUNT_MISMATCH_WINDOW_MS, ACCOUNT_MISMATCH_NOTE, showsAccountMismatch, JOIN_SEARCH_MS, JoinSearch, joinSearch, relayFromDraft, relayUrlOf |
+| `src/lib/trash/actions.ts` | 78 | refreshMemoryViews, moveMemoriesToTrash, restoreFromTrash, deleteForGood, emptyTrashForGood |
 | `src/lib/trash/copy.ts` | 113 | TRASH_RETENTION_DAYS, daysLeft, daysLeftText, daysLeftLabel, trashCopy |
 | `src/lib/trash/protectedActions.ts` | 88 | refreshProtectedViews, trashProtectedMemories, moveProtectedMemoriesOut, moveProtectedMemoriesBetween |
 | `src/lib/trash/typeIcon.ts` | 13 | trashTypeIcon |
@@ -938,18 +939,20 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src/routes/settings/+page.svelte` | 1 |  |
 | `src/routes/settings/about/+page.svelte` | 162 |  |
 | `src/routes/settings/analysis/+page.svelte` | 716 |  |
-| `src/routes/settings/backup/+page.svelte` | 269 |  |
-| `src/routes/settings/devices/+page.svelte` | 57 |  |
-| `src/routes/settings/devices/IdentitySetup.svelte` | 192 |  |
+| `src/routes/settings/backup/+page.svelte` | 272 |  |
+| `src/routes/settings/backup/SafetyCopies.svelte` | 112 |  |
+| `src/routes/settings/devices/+page.svelte` | 63 |  |
+| `src/routes/settings/devices/AddDevice.svelte` | 256 |  |
+| `src/routes/settings/devices/DuplicateReview.svelte` | 220 |  |
+| `src/routes/settings/devices/IdentitySetup.svelte` | 439 |  |
 | `src/routes/settings/devices/NetworkSection.svelte` | 37 |  |
 | `src/routes/settings/devices/SeedPhraseInput.svelte` | 39 |  |
-| `src/routes/settings/devices/SyncBackupFlow.svelte` | 144 |  |
-| `src/routes/settings/devices/SyncDevices.svelte` | 203 |  |
+| `src/routes/settings/devices/SyncDevices.svelte` | 231 |  |
 | `src/routes/settings/devices/SyncKeyringNotice.svelte` | 12 |  |
 | `src/routes/settings/devices/SyncRelayField.svelte` | 83 |  |
 | `src/routes/settings/devices/SyncSecretsRecovery.svelte` | 64 |  |
-| `src/routes/settings/devices/SyncSection.svelte` | 228 |  |
-| `src/routes/settings/devices/devicesPlace.svelte.ts` | 60 | devicesPlace |
+| `src/routes/settings/devices/SyncSection.svelte` | 249 |  |
+| `src/routes/settings/devices/devicesPlace.svelte.ts` | 68 | devicesPlace |
 | `src/routes/settings/display/+page.svelte` | 6 |  |
 | `src/routes/settings/privacy/+page.svelte` | 141 |  |
 | `src/routes/settings/scene/+page.svelte` | 2 |  |
@@ -975,7 +978,7 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src/routes/vault/[spaceId]/trash/+page.ts` | 24 | load |
 | `src-tauri/src/aggregate/apply.rs` | 946 | ApplyReport, apply_memory_aggregate, apply_outgoing_links, apply_space_descriptor, apply_tag_descriptor |
 | `src-tauri/src/aggregate/codec.rs` | 83 | PACKAGE_FORMAT, MAX_ENCODED_BYTES, Package |
-| `src-tauri/src/aggregate/columns.rs` | 565 | Carrier, ColumnClass, ColumnRule, TableRule, SCHEMA_RULES, UnclassifiedColumn, column_names, unclassified_columns |
+| `src-tauri/src/aggregate/columns.rs` | 568 | Carrier, ColumnClass, ColumnRule, TableRule, SCHEMA_RULES, UnclassifiedColumn, column_names, unclassified_columns |
 | `src-tauri/src/aggregate/error.rs` | 71 | AggregateError |
 | `src-tauri/src/aggregate/mod.rs` | 26 |  |
 | `src-tauri/src/aggregate/model.rs` | 481 | MemoryRecord, TagRecord, RemovedTagRecord, FileThumbnailRecord, FileRecord, AttachmentRecord, PdfAnnotationRecord, VoiceRecord, ColorRecord, SignalRecord, TodoRecord, TaskItemRecord, CounterRecord, CounterEntryRecord, ScheduleDayRecord, ScheduleTargetRecord, OccurrenceRecord, ScheduleRecord, ResetEventTaskRecord, ResetEventRecord, LinkRecord, SpaceMembershipRecord, SpaceLayoutRecord, SpaceRemovalRecord, MemoryAggregateV1, SpaceDescriptorV1, TagDescriptorV1 |
@@ -1019,32 +1022,33 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src-tauri/src/commands/attachments.rs` | 318 | OPEN_CACHE_DIR, original_name, attachments_open, attachments_reveal, attachments_copy_image |
 | `src-tauri/src/commands/backup/archive.rs` | 295 | Entry, Manifest, safe_relpath, create, create_reporting, extract, extract_reporting |
 | `src-tauri/src/commands/backup/crypto.rs` | 159 | WRONG_PASSWORD_MESSAGE, encrypt, decrypt, is_encrypted |
-| `src-tauri/src/commands/backup/mod.rs` | 610 | crypto, restore, has_pending_restore, snapshot_pool, schema_version, attachment_paths, choose_save, private_workdir, fingerprint, build_archive, open_archive, PROTECTED_SPACES_NEED_PASSWORD, export_needs_password, cancel_export, export_archive, import_archive |
+| `src-tauri/src/commands/backup/mod.rs` | 631 | crypto, restore, has_pending_restore, snapshot_pool, schema_version, attachment_paths, choose_save, private_workdir, fingerprint, build_archive, open_archive, PROTECTED_SPACES_NEED_PASSWORD, export_needs_password, cancel_export, export_archive, import_archive |
 | `src-tauri/src/commands/backup/progress.rs` | 168 | CANCELLED, Stage, Progress, Report, Silent, ExportControl, EventReport, Counting |
-| `src-tauri/src/commands/backup/restore.rs` | 206 | apply_at, apply_pending, pending_exists, pending_exists_at, stage, stage_at |
-| `src-tauri/src/commands/backup/roundtrip_tests.rs` | 745 |  |
-| `src-tauri/src/commands/backup/tests.rs` | 444 |  |
+| `src-tauri/src/commands/backup/restore.rs` | 386 | CARRY_FILES, apply_at, apply_pending, pending_exists, pending_exists_at, stage, stage_at |
+| `src-tauri/src/commands/backup/roundtrip_tests.rs` | 712 |  |
+| `src-tauri/src/commands/backup/tests.rs` | 460 |  |
+| `src-tauri/src/commands/clipboard.rs` | 135 | copy_sensitive |
 | `src-tauri/src/commands/conflicts.rs` | 114 | list_sync_conflicts, preview_sync_conflict, resolve_sync_conflict |
 | `src-tauri/src/commands/dialog_owner.rs` | 23 | owned_by_main_window, owned_by_main_window |
 | `src-tauri/src/commands/document_files/android.rs` | 244 | ExportLocation, export_picker_plugin, pick_export_folder, create_export_document, DocumentReader, open_reader, write_document, delete_created_document |
 | `src-tauri/src/commands/document_files.rs` | 91 | EMPTY_DOCUMENT, DocumentChunk, read_document_chunk, read_all |
 | `src-tauri/src/commands/enrichment.rs` | 350 | enrich_memory_manual, process_pending_enrichments, get_analysis_enabled, get_enrichment_status, cancel_enrichment, get_memory_signals, memory_signals, get_memory_auto_tags, memory_auto_tags, ImageAnalysisStep, ImageAnalysisDetails, CloudDescription, cloud_description, cloud_videos_awaiting_frames, save_cloud_video_frames, fail_cloud_video_frames, remove_cloud_description, image_analysis_details |
-| `src-tauri/src/commands/first_sync_backup.rs` | 190 | CreateFirstSyncBackupResponse, get_first_sync_backup_status, create_first_sync_backup, verify_first_sync_backup |
-| `src-tauri/src/commands/ingest.rs` | 2293 | MAX_PATH_INGEST_BYTES, StoredAttachment, PreparedAttachment, is_thumbnail_supported, memory_type_for_mime, compute_hash, thumbnail_from_image, generate_thumbnail, prepare_attachment, AttachmentSource, CreatedFiles, ingest_file, ingest_path, ingest_document, SourceFile, read_source_file, mime_type_from_extension, find_attachment, StagedRestore, finish_attachment_restore, AttachmentWrite, store_attachment, store_import, link_memory_attachment, replace_attachment_bytes, replace_bytes, VoiceRecordingMeta, SavedVoiceRecording, finalize_voice_recording, get_attachment_info, attachment_info, replace_memory_media |
+| `src-tauri/src/commands/ingest.rs` | 2303 | MAX_PATH_INGEST_BYTES, StoredAttachment, PreparedAttachment, is_thumbnail_supported, memory_type_for_mime, compute_hash, thumbnail_from_image, generate_thumbnail, prepare_attachment, AttachmentSource, CreatedFiles, ingest_file, ingest_path, ingest_document, SourceFile, read_source_file, mime_type_from_extension, find_attachment, StagedRestore, finish_attachment_restore, AttachmentWrite, store_attachment, store_import, link_memory_attachment, replace_attachment_bytes, replace_bytes, VoiceRecordingMeta, SavedVoiceRecording, finalize_voice_recording, get_attachment_info, attachment_info, replace_memory_media |
 | `src-tauri/src/commands/launch.rs` | 26 | claim_opening |
 | `src-tauri/src/commands/links.rs` | 97 | create_link_memory, get_link_memory, update_link_memory, request_link_capture, get_link_fetching_enabled, set_link_fetching_enabled, set_link_capture_context, protected_link_capabilities, capture_protected_link |
-| `src-tauri/src/commands/media_details.rs` | 95 | attachment_media_details, remove_attachment_metadata |
+| `src-tauri/src/commands/media_details.rs` | 123 | AttachmentDetails, HeldOriginal, attachment_media_details, remove_attachment_metadata |
 | `src-tauri/src/commands/memories/dates.rs` | 168 | set_memory_date |
 | `src-tauri/src/commands/memories/drafts.rs` | 323 | create_note_from_draft |
 | `src-tauri/src/commands/memories.rs` | 91 | dates, drafts, set_memory_pinned |
-| `src-tauri/src/commands/mod.rs` | 32 | activity, attachments, backup, conflicts, dialog_owner, enrichment, first_sync_backup, ingest, launch, links, media_details, memories, models, native_picker, network, pdf_annotations, privacy, save_copy, search, settings, share, spaces, sync, thumbnails, trash, ui_preferences, updates, document_files, spelling |
+| `src-tauri/src/commands/mod.rs` | 33 | activity, attachments, backup, clipboard, conflicts, dialog_owner, enrichment, ingest, launch, links, media_details, memories, models, native_picker, pairing, network, pdf_annotations, privacy, save_copy, search, settings, share, spaces, sync, thumbnails, trash, ui_preferences, updates, document_files, spelling |
 | `src-tauri/src/commands/models/download.rs` | 680 | Integrity, DownloadProgress, sibling, partial_progress, download_with_retry |
 | `src-tauri/src/commands/models/manifest.rs` | 216 | ModelFile, ModelGroup, EMBEDDING_GROUP, OCR_GROUP, CAPTION_GROUP, GROUPS, GROUPS, GROUPS, GROUPS |
 | `src-tauri/src/commands/models.rs` | 340 | ModelDownloads, ModelDownloadStatus, get_model_download_state, ModelFileStatus, ModelGroupStatus, embedding_model_dir, ocr_model_dir, caption_model_dir, cancel_model_download, ensure_models, get_model_status, force_redownload_models |
 | `src-tauri/src/commands/native_picker.rs` | 301 | native_picker_active |
 | `src-tauri/src/commands/network.rs` | 64 | HeldTransfers, get_network_state, set_only_on_wifi, use_mobile_data_once, acquire_transfer, release_transfer |
+| `src-tauri/src/commands/pairing.rs` | 416 | NEEDS_PHRASE, PairingInvite, welcome_for, has_account_key, unlock_account_key, create_pairing_invite, cancel_pairing_invite, answer_pairing_request, join_with_pairing_code, adopt_welcome |
 | `src-tauri/src/commands/pdf_annotations/original.rs` | 268 | MAX_PDF_CHUNK_BYTES, PdfOriginalChunk, read_original_chunk, PdfOriginalCheck, verify_original |
-| `src-tauri/src/commands/pdf_annotations.rs` | 450 | PdfAnnotationTarget, PdfAnnotationState, read_pdf_original_chunk, verify_pdf_original, load_pdf_annotation_layer, load_layer, save_pdf_annotation_layer, session_save_pdf_annotation_layer, save_plain_layer, sweep_orphans |
+| `src-tauri/src/commands/pdf_annotations.rs` | 456 | PdfAnnotationTarget, PdfAnnotationState, read_pdf_original_chunk, verify_pdf_original, load_pdf_annotation_layer, load_layer, save_pdf_annotation_layer, session_save_pdf_annotation_layer, save_plain_layer, sweep_orphans |
 | `src-tauri/src/commands/privacy.rs` | 73 | get_privacy_settings, save_privacy_settings, photo_carries_location, photo_capture_date, paths_carrying_location, treat_photo_for_import |
 | `src-tauri/src/commands/save_copy.rs` | 716 | SavedCopy, ExportGuard, KEEPS_EXISTING, WriteStop, write_while_open, write_new_file, save_file_copy, decode_copy_bytes, MAX_STORED_COPY_BYTES, PickedTarget, attachments_save_copy, save_through_dialog, pick_protected_target, write_picked |
 | `src-tauri/src/commands/search.rs` | 446 | SEMANTIC_SETTLED_EVENT, exclude_content_locked, query_embedding, automatic_query_fingerprint, parse_search_text, prepare_search_text, search_memories, search_by_color_hex, semantic_search, find_similar, similar_to, ocr_source_relpath, extract_text_ocr |
@@ -1056,9 +1060,9 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src-tauri/src/commands/spaces/mod.rs` | 47 | automatic, dashboard, ordinary, protect, protected_automatic, session_commands, vault_commands, collect_attachment_ids_from_json_value |
 | `src-tauri/src/commands/spaces/ordinary.rs` | 167 | validate_backdrop, create_space, create, set_space_backdrop, space_id_for_slug, id_for_slug, opaque_slug |
 | `src-tauri/src/commands/spaces/protect/command.rs` | 63 | dirs_for, local_device_id, recover_interrupted_protections |
-| `src-tauri/src/commands/spaces/protect/commit.rs` | 300 | commit_protection, remove_loose_memories |
+| `src-tauri/src/commands/spaces/protect/commit.rs` | 301 | commit_protection, remove_loose_memories |
 | `src-tauri/src/commands/spaces/protect/error.rs` | 112 | ProtectError, ProtectResult, ProtectFailure |
-| `src-tauri/src/commands/spaces/protect/finish.rs` | 217 | recover, recover_observed, finish_pending |
+| `src-tauri/src/commands/spaces/protect/finish.rs` | 218 | recover, recover_observed, finish_pending |
 | `src-tauri/src/commands/spaces/protect/mod.rs` | 177 | command, commit, sealing, source, tests, finish_after_commit, Stage, Fault, Dirs, SpaceReport, ProtectRequest, protect_space, protect_space_observed, protect_space_borrowing, require_existing_space |
 | `src-tauri/src/commands/spaces/protect/privacy.rs` | 73 | ProtectionConflict, external_history_ids, require_resolved |
 | `src-tauri/src/commands/spaces/protect/sealing.rs` | 551 | SealSettings, Revision, StagedObject, SealedSpace, seal_space, read_revisions, is_still_unchanged |
@@ -1074,8 +1078,8 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src-tauri/src/commands/spaces/upload_chunk.rs` | 69 |  |
 | `src-tauri/src/commands/spaces/vault_commands.rs` | 1741 | forget_vectors, repair_plain_files, WriteResult, MovedMemory, NewMemoryInput, NewCounter, UploadedFile, UploadReceipt, require_open_session, session_patch_space_profile, seal_voice_note, GarbageReport, session_collect_garbage, age_trash_for_dev, collect_garbage_after_unlock, session_upload_begin, session_upload_document, session_upload_chunk, session_upload_finish, session_upload_path, session_upload_cancel, session_create_memory, session_save_memory, session_patch_memory, session_trash_memories, session_restore_memories, session_delete_trashed, PosterReceipt, session_set_poster, session_move_in, session_move_out, session_move_to_space, session_move_to_locked_space, RemovedProtectionView, RetiredMatch, salvage_on_this_device, PendingRemoval, pending_removals, RestoringAttachment, restoring_attachments, ResumedRemoval, resume_removal, session_remove_protection, DeletePreview, session_delete_preview, SurvivorItem, deleted_space_survivors, recover_deleted_space, session_delete_protected_space, lock_space, resolve_locked_spaces_by_password, add_memories_to_locked_space, blank_for_tests |
 | `src-tauri/src/commands/spelling.rs` | 876 | SpellingPreferences, SpellingSettings, get_spelling_settings, set_spelling_settings, WordCheck, spelling_check_word, Ranges, spelling_misspellings, spelling_learn_word, spelling_ignore_word |
-| `src-tauri/src/commands/sync.rs` | 270 | SECRET_STORE_TIMEOUT, within_secret_store_timeout, sync_secrets_status, recover_sync_secrets, generate_seed_phrase, initialize_device, has_device_identity, get_device_info, get_linked_devices, remove_device, get_removed_devices, allow_removed_device, start_sync, resume_sync_if_enabled, stop_running_engine, stop_sync, get_sync_status, get_sync_relay, set_sync_relay, trigger_sync |
-| `src-tauri/src/commands/thumbnails.rs` | 396 | StoredThumbnail, thumbnail_relpath, jpeg_dimensions, store_card_thumbnail, remove_card_thumbnail, thumbnail_location, thumbnail_response, save_attachment_thumbnail |
+| `src-tauri/src/commands/sync.rs` | 417 | SECRET_STORE_TIMEOUT, within_secret_store_timeout, sync_secrets_status, recover_sync_secrets, generate_seed_phrase, initialize_device, phrase_join_pending, get_inviting_device, finish_phrase_join, has_device_identity, get_device_info, get_linked_devices, remove_device, get_removed_devices, allow_removed_device, start_sync, resume_sync_if_enabled, stop_running_engine, stop_sync, get_sync_status, get_sync_relay, set_sync_relay, trigger_sync, list_sync_snapshots, delete_sync_snapshots, restore_sync_snapshot, sync_without_safety_copy, forget_unpaired_identity, list_duplicates, merge_duplicate_memories, merge_duplicate_spaces, finish_duplicate_review |
+| `src-tauri/src/commands/thumbnails.rs` | 400 | StoredThumbnail, thumbnail_relpath, jpeg_dimensions, store_card_thumbnail, remove_card_thumbnail, thumbnail_location, thumbnail_response, save_attachment_thumbnail |
 | `src-tauri/src/commands/trash.rs` | 71 | trash_memories, restore_memories, delete_memories_permanently, empty_trash, list_trash, trash_count |
 | `src-tauri/src/commands/ui_preferences/mod.rs` | 181 | get_ui_preferences, initialize_ui_preferences, save_ui_preference, initialize |
 | `src-tauri/src/commands/ui_preferences/tests.rs` | 286 |  |
@@ -1109,11 +1113,11 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src-tauri/src/enrichment/persist.rs` | 374 | AutoTagRecord, store_signal, store_signal_on, store_color_index, clear_auto_tags_by_source_prefix, clear_signals_by_producer_prefix, store_auto_tags, store_auto_tags_on, get_memory_file_path, get_memory_thumb_path, remove_other_producers, remove_embeddings, EmbeddingSource, embedding_source |
 | `src-tauri/src/enrichment/queue.rs` | 146 | create_jobs, get_jobs_by_ids, get_pending, get_stats, cancel_jobs_for_memory, load_settings, store_settings |
 | `src-tauri/src/enrichment/worker.rs` | 703 | EnrichmentWorker |
-| `src-tauri/src/identity/keys.rs` | 81 | derive_master_keypair, derive_x25519_keypair, derive_device_keypair, derive_sync_enc_key, sign_device_cert, verify_device_cert |
-| `src-tauri/src/identity/mod.rs` | 175 | keys, recovery, seed, initialize_identity, create_identity, get_device_identity, has_identity |
-| `src-tauri/src/identity/recovery.rs` | 376 | RecoveryError, recover_sync_secrets |
+| `src-tauri/src/identity/keys.rs` | 97 | derive_master_keypair, derive_x25519_keypair, derive_device_keypair, derive_paired_device_keypair, derive_sync_enc_key, sign_device_cert, verify_device_cert |
+| `src-tauri/src/identity/mod.rs` | 290 | keys, recovery, seed, initialize_identity, fresh_device_index, create_identity, AccountKeys, create_paired_identity, now_millis, get_device_identity, has_identity, get_platform, PHRASE_JOIN_PENDING, forget_unpaired_identity |
+| `src-tauri/src/identity/recovery.rs` | 464 | RecoveryError, recover_sync_secrets, unlock_account_key |
 | `src-tauri/src/identity/seed.rs` | 46 | generate_seed_phrase, validate_seed_phrase, mnemonic_to_seed |
-| `src-tauri/src/lib.rs` | 738 | aggregate, links, sync_probe_main, run |
+| `src-tauri/src/lib.rs` | 794 | aggregate, links, sync_probe_main, run |
 | `src-tauri/src/link_details.rs` | 126 | extract_rendered, PageFetchSession |
 | `src-tauri/src/links/android.rs` | 239 | AndroidCaptureAdapter, start |
 | `src-tauri/src/links/browser/admission.rs` | 270 |  |
@@ -1235,8 +1239,8 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src-tauri/src/media/tags.rs` | 202 | TAG_SOURCE, ScoredTag, VocabularyTagData, vocabulary_vectors, top_tags, tag_signal |
 | `src-tauri/src/media/types.rs` | 239 | SignalType, Signal, SignalProducer, ColorPaletteData, ColorInfo, EmbeddingData, OCRData, OCRRegion, CaptionData, VlmTagData, VlmTag |
 | `src-tauri/src/media/vlm_tagging.rs` | 791 | CloudAnalysis, CloudFailure, CloudRequest, CloudInput, analyse, unreachable_pause, classify_failure |
-| `src-tauri/src/migrations/upgrade_tests.rs` | 375 |  |
-| `src-tauri/src/migrations.rs` | 341 | MigrationSpec, REGISTRY, LATEST_VERSION, OLDEST_VERSION, plugin_migrations, sqlx_migrator |
+| `src-tauri/src/migrations/upgrade_tests.rs` | 427 |  |
+| `src-tauri/src/migrations.rs` | 348 | MigrationSpec, REGISTRY, LATEST_VERSION, OLDEST_VERSION, plugin_migrations, sqlx_migrator |
 | `src-tauri/src/navigation.rs` | 216 | create_main_window, plugin |
 | `src-tauri/src/network/android.rs` | 41 | start |
 | `src-tauri/src/network/debug_override.rs` | 30 | start |
@@ -1291,8 +1295,10 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src-tauri/src/sync/capture/table_cases.rs` | 368 | Stage, TableCase, all, assert_cases_cover_the_inventory |
 | `src-tauri/src/sync/capture/tests.rs` | 713 |  |
 | `src-tauri/src/sync/capture.rs` | 150 | ResourceKind, ResourceRef, DirtyResource, dirty_resources, mark_committed, ReceiveTransaction |
-| `src-tauri/src/sync/devices.rs` | 375 | RemovedDevice, removed_devices, is_removed, note_authenticated_peer, note_profile, remove_remote_device, allow_removed_device |
-| `src-tauri/src/sync/engine.rs` | 759 | DEFAULT_CYCLE_INTERVAL, DISCOVERY_GRACE, count_unsynced_resources, count_open_conflicts, local_device_id, EngineHost, SyncEngine |
+| `src-tauri/src/sync/devices.rs` | 516 | INVITER_KEY, RemovedDevice, clean_name, clean_platform, InvitingDevice, remember_inviter, inviting_device, name_inviter, removed_devices, is_removed, display_name, note_authenticated_peer, note_profile, remember_removed, remove_remote_device, allow_removed_device |
+| `src-tauri/src/sync/duplicates/mod.rs` | 395 | MemoryCopy, MemoryPair, SpaceCopy, SpacePair, DuplicateReview, review, pending, finish, memory_pairs, space_pairs, combine_into, merge_spaces |
+| `src-tauri/src/sync/duplicates/tests.rs` | 406 |  |
+| `src-tauri/src/sync/engine.rs` | 969 | DEFAULT_CYCLE_INTERVAL, DISCOVERY_GRACE, count_unsynced_resources, count_open_conflicts, local_device_id, EngineHost, SyncEngine |
 | `src-tauri/src/sync/exchange/ancestry/tests.rs` | 152 |  |
 | `src-tauri/src/sync/exchange/ancestry.rs` | 782 |  |
 | `src-tauri/src/sync/exchange/ancestry_provider.rs` | 209 |  |
@@ -1301,14 +1307,14 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src-tauri/src/sync/exchange/durability.rs` | 28 | require_full_synchronous, restore_synchronous |
 | `src-tauri/src/sync/exchange/fetch.rs` | 177 |  |
 | `src-tauri/src/sync/exchange/files.rs` | 179 | safe_join, resolve_inside, ensure_no_symlinks, partial_dir, open_regular_for_reading, StagedFile, publish, file_exists_with_len |
-| `src-tauri/src/sync/exchange/garbage.rs` | 401 | GRACE_PERIOD, UNLINKED_ROW_GRACE_PERIOD, PARTIAL_MAX_AGE, PARTIAL_MAX_TOTAL_BYTES, GarbagePolicy, GarbageReport, collect_garbage |
+| `src-tauri/src/sync/exchange/garbage.rs` | 437 | GRACE_PERIOD, UNLINKED_ROW_GRACE_PERIOD, PARTIAL_MAX_AGE, PARTIAL_MAX_TOTAL_BYTES, GarbagePolicy, GarbageReport, collect_garbage, open_conflict_files, library_files |
 | `src-tauri/src/sync/exchange/manifest.rs` | 292 | Page, build_page |
-| `src-tauri/src/sync/exchange/mod.rs` | 42 | disk, tests |
+| `src-tauri/src/sync/exchange/mod.rs` | 43 | disk, tests |
 | `src-tauri/src/sync/exchange/partial.rs` | 129 | ResumePoint, partial_path, prepare_resume, hash_prefix, remove_quietly, is_partial_name |
 | `src-tauri/src/sync/exchange/provider.rs` | 510 | local_hello, check_hello, check_private_membership_compatibility, check_automatic_spaces_compatibility, check_dashboard_compatibility, serve |
 | `src-tauri/src/sync/exchange/puller.rs` | 240 | MAX_MANIFEST_ENTRIES, ManifestCursor, Pull, pull |
 | `src-tauri/src/sync/exchange/receive_files.rs` | 237 | MAX_TRANSFER_FILE_BYTES |
-| `src-tauri/src/sync/exchange/receive_plain.rs` | 744 | Offered, Decoded, Prepared, decode, apply_decoded, delete_resource, distinct_hashes |
+| `src-tauri/src/sync/exchange/receive_plain.rs` | 749 | Offered, Decoded, Prepared, decode, apply_decoded, delete_resource, distinct_hashes |
 | `src-tauri/src/sync/exchange/receive_vault.rs` | 605 |  |
 | `src-tauri/src/sync/exchange/references.rs` | 152 | record, clear, repair |
 | `src-tauri/src/sync/exchange/report.rs` | 80 | Rejection, PullReport |
@@ -1322,7 +1328,7 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src-tauri/src/sync/exchange/tests/convergence.rs` | 164 |  |
 | `src-tauri/src/sync/exchange/tests/crash.rs` | 139 |  |
 | `src-tauri/src/sync/exchange/tests/dashboard.rs` | 107 |  |
-| `src-tauri/src/sync/exchange/tests/files.rs` | 306 |  |
+| `src-tauri/src/sync/exchange/tests/files.rs` | 307 |  |
 | `src-tauri/src/sync/exchange/tests/fixture.rs` | 356 | IO_TIMEOUT, Peer, device, pull_between, pull_contexts, sync_both, settle, FailAt |
 | `src-tauri/src/sync/exchange/tests/hostile.rs` | 570 |  |
 | `src-tauri/src/sync/exchange/tests/join_convergence.rs` | 267 |  |
@@ -1332,26 +1338,17 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src-tauri/src/sync/exchange/tests/status.rs` | 112 |  |
 | `src-tauri/src/sync/exchange/tests/tag_case.rs` | 83 |  |
 | `src-tauri/src/sync/exchange/tests/tag_spelling.rs` | 267 |  |
-| `src-tauri/src/sync/exchange/tests/transfer.rs` | 478 |  |
+| `src-tauri/src/sync/exchange/tests/transfer.rs` | 530 |  |
 | `src-tauri/src/sync/exchange/tests/vault.rs` | 647 |  |
 | `src-tauri/src/sync/exchange/transfer.rs` | 283 | Source, Sink, Received, sha256_hex, send_blob, send_blob_from, receive_blob |
-| `src-tauri/src/sync/first_backup/coordinator.rs` | 231 | WRITER_PAUSE_WAIT, FirstBackupContext, Outcome, create, verify_recorded |
-| `src-tauri/src/sync/first_backup/destination.rs` | 111 | Destination, FileDestination |
-| `src-tauri/src/sync/first_backup/disk.rs` | 64 | available_bytes, available_bytes, library_bytes, working_space_needed, ensure_room |
-| `src-tauri/src/sync/first_backup/error.rs` | 62 | FirstBackupError |
-| `src-tauri/src/sync/first_backup/gate.rs` | 118 | Blocker, FirstSyncBackupStatus, SyncRefused, prerequisite_blockers, status, require_ready |
-| `src-tauri/src/sync/first_backup/marker.rs` | 74 | FirstSyncBackup, read, write, clear, clear_in_restored_database |
-| `src-tauri/src/sync/first_backup/mod.rs` | 11 | coordinator, destination, disk, error, gate, marker, pause |
-| `src-tauri/src/sync/first_backup/pause.rs` | 35 | WriterPause |
-| `src-tauri/src/sync/first_backup/tests/fixture.rs` | 156 | PASSWORD, plenty_of_space, Library, BreaksAfterWriting, Damage, exists |
-| `src-tauri/src/sync/first_backup/tests/gate_cases.rs` | 115 |  |
-| `src-tauri/src/sync/first_backup/tests/mod.rs` | 6 |  |
-| `src-tauri/src/sync/first_backup/tests/pause_cases.rs` | 68 |  |
-| `src-tauri/src/sync/first_backup/tests/replace_cases.rs` | 157 |  |
-| `src-tauri/src/sync/first_backup/tests/run_cases.rs` | 283 |  |
 | `src-tauri/src/sync/foreground.rs` | 85 | AppForeground, follow_app_lifecycle |
-| `src-tauri/src/sync/keystore.rs` | 197 | SyncSecretsStatus, SealedSecrets, StoredSecrets, assess_secrets, load_stored_secrets, sync_secrets_status, seal_device_secrets, persist_sealed_secrets, store_device_secrets, load_device_signing_key |
-| `src-tauri/src/sync/mod.rs` | 22 | capture, devices, engine, exchange, first_backup, foreground, keystore, preferences, probe, protocol, resolution, session_vaults, state, transport, versions |
+| `src-tauri/src/sync/keystore.rs` | 252 | SyncSecretsStatus, SealedSecrets, StoredSecrets, assess_secrets, load_stored_secrets, sync_secrets_status, seal_device_secrets, persist_sealed_secrets, store_device_secrets, load_device_signing_key, load_master_signing_key, store_master_signing_key, load_sync_enc_key |
+| `src-tauri/src/sync/mod.rs` | 24 | capture, devices, duplicates, engine, exchange, foreground, keystore, preferences, probe, protocol, resolution, session_vaults, pairing, snapshots, state, transport, versions |
+| `src-tauri/src/sync/pairing/code.rs` | 206 | PREFIX, PairingCode, InvalidCode |
+| `src-tauri/src/sync/pairing/frames.rs` | 41 | write_frame, read_frame |
+| `src-tauri/src/sync/pairing/invites.rs` | 157 | INVITE_LIFETIME, Refusal, Invite, Invites |
+| `src-tauri/src/sync/pairing/mod.rs` | 453 | code, invites, ALPN, INVITES, JoinRequest, Welcome, InviterHost, proof, proof_matches, keying_material, check_code, EXPORTED_CHECKS, check_digits, seen_addresses, serve, Peer, answer, Joined, confirm_over, JoinError, join, ask |
+| `src-tauri/src/sync/pairing/tests.rs` | 202 |  |
 | `src-tauri/src/sync/preferences.rs` | 79 | is_enabled, set_enabled, load_last_synced_at, save_last_synced_at |
 | `src-tauri/src/sync/probe/android.rs` | 75 | take_over_startup |
 | `src-tauri/src/sync/probe/args.rs` | 55 | Args |
@@ -1362,7 +1359,7 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src-tauri/src/sync/probe/output.rs` | 54 | append_events_to, follow_app_foreground, foreground, event |
 | `src-tauri/src/sync/probe/report.rs` | 288 | run |
 | `src-tauri/src/sync/probe/resolve.rs` | 63 | run |
-| `src-tauri/src/sync/probe/run.rs` | 281 | run |
+| `src-tauri/src/sync/probe/run.rs` | 283 | run |
 | `src-tauri/src/sync/probe/seed.rs` | 318 | SENTINEL, run |
 | `src-tauri/src/sync/probe/sessions.rs` | 116 | PasswordSessions |
 | `src-tauri/src/sync/probe/vault.rs` | 328 | protect, create, edit, delete, resolve, state |
@@ -1386,28 +1383,32 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src-tauri/src/sync/resolution/tests/propagation.rs` | 78 |  |
 | `src-tauri/src/sync/resolution/tests/stale.rs` | 114 |  |
 | `src-tauri/src/sync/session_vaults.rs` | 28 | SessionVaults |
-| `src-tauri/src/sync/state.rs` | 68 | SyncManagedState, PeerConnectionStatus, SyncProgress, SyncStatusResponse |
+| `src-tauri/src/sync/snapshots/holds.rs` | 198 | file_key, is_held, path_is_held, held_between, let_go_of, all_relpaths |
+| `src-tauri/src/sync/snapshots/mod.rs` | 651 | holds, KEEP_FOR_MS, FOLDER, KEEP_ATTACHMENTS, Readiness, SnapshotEntry, SnapshotPlace, now_millis, merge_recorded, before_first_pull, skip, expect_duplicate_review, inviting, note_merged, list, prune, delete_all, prepare_restore, carry_snapshot_list |
+| `src-tauri/src/sync/snapshots/tests.rs` | 569 |  |
+| `src-tauri/src/sync/state.rs` | 94 | SyncManagedState, PeerConnectionStatus, SyncProgress, RejectedPeer, SafetyCopyQuestion, SyncStatusResponse |
 | `src-tauri/src/sync/transport/android_multicast.rs` | 74 | AndroidMulticast |
 | `src-tauri/src/sync/transport/certificate.rs` | 359 | EndpointCertificate, CertificateError, VerifiedPeer, SyncCredentials, testing |
 | `src-tauri/src/sync/transport/config.rs` | 291 | RELAY_URL_ENV, RelayConfig, ConfigError, TransportConfig |
 | `src-tauri/src/sync/transport/connection_kind.rs` | 23 | ConnectionKind, connection_kind |
 | `src-tauri/src/sync/transport/endpoint_key.rs` | 86 | load_or_create_endpoint_key |
 | `src-tauri/src/sync/transport/handshake.rs` | 698 | ALPN, PROTOCOL_VERSION, CLOSE_AUTH_FAILED, CLOSE_COOLING_DOWN, HandshakeLimits, Role, RejectReason, HandshakeError, exchange, AuthenticatedConnection, authenticate |
-| `src-tauri/src/sync/transport/host.rs` | 501 | StartedTransport, TransportFactory, HostEvent, TransportHost |
-| `src-tauri/src/sync/transport/iroh_transport.rs` | 813 | DiscoveryMode, TransportOptions, TransportEvent, TransportError, IrohTransport |
+| `src-tauri/src/sync/transport/host.rs` | 513 | StartedTransport, TransportFactory, HostEvent, TransportHost |
+| `src-tauri/src/sync/transport/iroh_transport.rs` | 1104 | DiscoveryMode, TransportOptions, TransportEvent, TransportError, IrohTransport, merge_addresses, bind_pairing_endpoint |
 | `src-tauri/src/sync/transport/local_identity.rs` | 202 | load_sync_credentials |
 | `src-tauri/src/sync/transport/mod.rs` | 18 | android_multicast, certificate, config, connection_kind, endpoint_key, handshake, host, iroh_transport, local_identity, peer_book, persisted, radio, roster |
 | `src-tauri/src/sync/transport/peer_book.rs` | 247 | PeerBook |
-| `src-tauri/src/sync/transport/persisted.rs` | 136 | load_stored_config, save_config, load_known_peers, forget_known_peer, remember_known_peer |
+| `src-tauri/src/sync/transport/persisted.rs` | 222 | PEER_ADDRESSES_KEY, LISTEN_PORT_KEY, load_stored_config, save_config, load_known_peers, load_peer_addresses, remember_peer_addresses, load_pinned_peers, load_listen_port, save_listen_port, forget_known_peer, remember_known_peer |
 | `src-tauri/src/sync/transport/radio.rs` | 59 | RadioHold, DiscoveryRadio, NoRadioHold, platform_radio, platform_radio, check_platform_ready, check_platform_ready |
-| `src-tauri/src/sync/transport/relay_tests.rs` | 420 |  |
+| `src-tauri/src/sync/transport/relay_tests.rs` | 424 |  |
 | `src-tauri/src/sync/transport/roster.rs` | 141 | PeerRoster |
 | `src-tauri/src/sync/versions/automatic.rs` | 296 | MAX_ANCESTORS, AutomaticWinner, MissingHeader, ProofNeeds, ProofLimit, AutomaticDecision, projection_reservation, projection, plan |
 | `src-tauri/src/sync/versions/conflicts.rs` | 294 | ConflictReason, Conflict, conflict, open_conflicts, ensure_current |
 | `src-tauri/src/sync/versions/error.rs` | 58 | VersionError |
+| `src-tauri/src/sync/versions/floor.rs` | 153 | persist_issued, persist_issued_for, forget_in_memory, floor_for, raise, load, after_restore, store |
 | `src-tauri/src/sync/versions/history.rs` | 99 | ProofOverlay, ProofReads, History, persist_proof |
 | `src-tauri/src/sync/versions/local.rs` | 154 | Committed, CommitReport, commit_dirty, commit_resource, settle_tombstones, settle_tombstones_on |
-| `src-tauri/src/sync/versions/mod.rs` | 35 | automatic, history |
+| `src-tauri/src/sync/versions/mod.rs` | 36 | automatic, floor, history |
 | `src-tauri/src/sync/versions/model.rs` | 192 | MAX_PARENTS, VERSION_ID_LEN, new_version_id, is_version_id, VersionHeader, VersionBundle |
 | `src-tauri/src/sync/versions/payload.rs` | 78 | Snapshot, content_hash, snapshot, validate_bundle |
 | `src-tauri/src/sync/versions/peers.rs` | 104 | record_peer_holds, record_peer_acknowledged, peer_heads, versions_to_send |
@@ -1425,13 +1426,14 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src-tauri/src/sync/versions/tests/join_payloads.rs` | 177 |  |
 | `src-tauri/src/sync/versions/tests/local_commits.rs` | 167 |  |
 | `src-tauri/src/sync/versions/tests/merge_quiet.rs` | 132 |  |
-| `src-tauri/src/sync/versions/tests/mod.rs` | 15 |  |
-| `src-tauri/src/sync/versions/tests/node.rs` | 262 | TODO_GRAPH, Node, device, memory, space_ref, tag_ref, apply_bundle |
+| `src-tauri/src/sync/versions/tests/mod.rs` | 16 |  |
+| `src-tauri/src/sync/versions/tests/node.rs` | 279 | TODO_GRAPH, Node, device, memory, space_ref, tag_ref, apply_bundle |
 | `src-tauri/src/sync/versions/tests/peers.rs` | 129 |  |
 | `src-tauri/src/sync/versions/tests/remap_fixture.rs` | 140 |  |
 | `src-tauri/src/sync/versions/tests/restart.rs` | 173 |  |
+| `src-tauri/src/sync/versions/tests/restore_counters.rs` | 73 |  |
 | `src-tauri/src/sync/versions/tests/validation.rs` | 130 |  |
-| `src-tauri/src/sync/versions/vector.rs` | 132 | MAX_VECTOR_ENTRIES, MAX_DEVICE_ID_LEN, DeviceId, Causality, VersionVector |
+| `src-tauri/src/sync/versions/vector.rs` | 133 | MAX_VECTOR_ENTRIES, MAX_DEVICE_ID_LEN, DeviceId, Causality, VersionVector |
 | `src-tauri/src/tags/pool.rs` | 186 | TagPoolEntry, pool_entries, TagPlacement, add_tag, remove_tag, list_tag_pool, add_memory_tag, remove_memory_tag |
 | `src-tauri/src/tags/pool_tests.rs` | 246 |  |
 | `src-tauri/src/tags/spelling_tests.rs` | 78 |  |
@@ -1439,7 +1441,7 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src-tauri/src/testing.rs` | 231 | open_pool, apply_migrations, migrated_pool, record_applied_migrations, migrated_pool_with_history, insert_memory, insert_signal, insert_embedding, launch_vector, add_tag, soft_delete, create_space_with, png_of, FILE_MAGICS, fixture_probe, magics_and, is_sealed_object_frame, leak_kinds, magic_hits |
 | `src-tauri/src/thumbnail_hash.rs` | 6 | of_bytes |
 | `src-tauri/src/todos.rs` | 699 | TaskItem, TaskItemInspection, ResetSummary, extract_task_items, inspect_task_items, normalize_task_body, sync_memory_tasks_inner, sync_memory_tasks, reset_todo_targets, reset_todo_memory, reset_todo_tasks |
-| `src-tauri/src/trash.rs` | 1691 | RETENTION_DAYS, RETENTION_MS, Clock, SystemClock, TrashEnv, Selection, DeleteReport, RestoreReport, TrashedMemory, trash_memories, restore_memories, trash_count, list_trash, purge_expired, delete_permanently, unreferenced_attachments, storage_paths, delete_attachment_rows, PURGE_INTERVAL, run_purge_loop |
+| `src-tauri/src/trash.rs` | 1694 | RETENTION_DAYS, RETENTION_MS, Clock, SystemClock, TrashEnv, Selection, DeleteReport, RestoreReport, TrashedMemory, trash_memories, restore_memories, trash_count, list_trash, purge_expired, delete_permanently, unreferenced_attachments, storage_paths, delete_attachment_rows, PURGE_INTERVAL, run_purge_loop |
 | `src-tauri/src/vault/blob.rs` | 314 | BLOB_MAGIC, BLOB_FORMAT, OUTER_HEADER_LEN, MAX_BLOB_LEN, OuterHeader, SealedMemory, SealedBlob, inspect_blob, seal_memory, open_memory |
 | `src-tauri/src/vault/chunk_cipher.rs` | 53 |  |
 | `src-tauri/src/vault/conflict_seal.rs` | 30 | seal_conflict_record, open_conflict_record |
@@ -1465,7 +1467,7 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src-tauri/src/vault/tests/object_cases.rs` | 315 |  |
 | `src-tauri/src/vault/tests/object_range_cases.rs` | 193 |  |
 | `src-tauri/src/vault/tests/padding_cases.rs` | 42 |  |
-| `src-tauri/src/vault/tests/profile_cases.rs` | 182 |  |
+| `src-tauri/src/vault/tests/profile_cases.rs` | 193 |  |
 | `src-tauri/src/vault/tests/store_cases.rs` | 361 |  |
 | `src-tauri/src/vault/tests/vectors.rs` | 171 |  |
 | `src-tauri/src/vault_conflicts/heads.rs` | 85 | Identity, identity_of, VersionsByMemory, load_versions, heads, pick_mine, class_representative |
@@ -1522,13 +1524,13 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src-tauri/src/vault_stream/tests/upload_cases.rs` | 156 |  |
 | `src-tauri/src/vault_stream/upload.rs` | 363 | MAX_PENDING_UPLOADS, UploadRequest, SealedPart, SealedThumbnail, FinishedUpload, UploadSummary, UploadBook |
 | `src-tauri/src/vault_write/borrow.rs` | 112 | HELD_FILE_LOCKED_MESSAGE, BorrowedFile, HeldLookup, find_held_original |
-| `src-tauri/src/vault_write/commit.rs` | 93 | Prepared, begin_immediate, settle, store, publish_staged, discard_staged |
+| `src-tauri/src/vault_write/commit.rs` | 96 | Prepared, begin_immediate, settle, store, publish_staged, discard_staged |
 | `src-tauri/src/vault_write/conflict.rs` | 339 | resolve_protected |
 | `src-tauri/src/vault_write/context.rs` | 19 | WriteContext |
 | `src-tauri/src/vault_write/delete_protected.rs` | 106 | delete_protected_space, delete_protected_space_observed, confirmation_of |
 | `src-tauri/src/vault_write/files.rs` | 354 | StagedPart, PresealedFile, Original, PortableFile, normalized_mime, verify_hash, seal_original, seal_thumbnail, seal_portable, sealed_source, open_sealed_thumbnail, write_plain_copy, presealed_file, staged_object_ids, discard_staged_ids |
-| `src-tauri/src/vault_write/garbage.rs` | 414 | ORPHAN_FILE_MIN_AGE, GarbagePlan, Collected, Retention, plan_garbage, collect_garbage, collect_garbage_aged, sweep_orphan_objects |
-| `src-tauri/src/vault_write/header.rs` | 69 | Content, successor_header, require_lineage |
+| `src-tauri/src/vault_write/garbage.rs` | 420 | ORPHAN_FILE_MIN_AGE, GarbagePlan, Collected, Retention, plan_garbage, collect_garbage, collect_garbage_aged, sweep_orphan_objects |
+| `src-tauri/src/vault_write/header.rs` | 84 | Content, successor_header, require_lineage |
 | `src-tauri/src/vault_write/library.rs` | 103 | LibraryMemory, read_library_memory |
 | `src-tauri/src/vault_write/link_capture.rs` | 484 | LinkCaptureContent, LinkCaptureReplacement, apply_link_capture, apply_link_capture_guarded, link_analysis_fingerprint |
 | `src-tauri/src/vault_write/mod.rs` | 96 | restore_journal, now_ms, fresh_id |
@@ -1541,7 +1543,7 @@ Generated from the source; do not edit. Exports = top-level `export` (TS) / `pub
 | `src-tauri/src/vault_write/profile.rs` | 281 | SpaceProfilePatch, SpaceCover, patch_space_profile, ProfileUpdate, profile_adding |
 | `src-tauri/src/vault_write/remove_protection.rs` | 526 | RemovedProtection, remove_protection, remove_protection_observed, remove_protection_on |
 | `src-tauri/src/vault_write/restore.rs` | 376 | reconcile_session_holds |
-| `src-tauri/src/vault_write/restore_journal.rs` | 732 | RESTORE_RESERVE, Drained, NOT_ON_WINDOWS, require_supported_platform, require_room, readable_size, drain, resume, run_open, remaining, restore_pending_for, part_path, recover_restores |
+| `src-tauri/src/vault_write/restore_journal.rs` | 735 | RESTORE_RESERVE, Drained, NOT_ON_WINDOWS, require_supported_platform, require_room, readable_size, drain, resume, run_open, remaining, restore_pending_for, part_path, recover_restores |
 | `src-tauri/src/vault_write/salvage.rs` | 631 | Salvaged, salvage_retired, SurvivorView, deleted_survivors, recover_deleted, recover_deleted_observed, settle_pending_links |
 | `src-tauri/src/vault_write/save.rs` | 627 | MemoryDraft, WriteOutcome, save_memory, create_memory, save_pdf_layer |
 | `src-tauri/src/vault_write/seal.rs` | 128 | Draft, SealedVersion, seal_version, seal_aggregate, seal_tombstone, invalid |

@@ -15,12 +15,14 @@ use crate::sync::exchange::{
     collect_garbage, peer_identity, pull_from_peer, serve_connection, GarbagePolicy, PeerIdentity,
     PullObserver, PullProgress, PullReport, SyncContext,
 };
-use crate::sync::first_backup;
 use crate::sync::foreground::AppForeground;
 use crate::sync::preferences;
 use crate::sync::protocol::DeviceProfile;
 use crate::sync::session_vaults::SessionVaults;
-use crate::sync::state::{PeerConnectionStatus, SyncProgress, SyncStatusResponse};
+use crate::sync::snapshots::{self, Readiness, SnapshotPlace};
+use crate::sync::state::{
+    PeerConnectionStatus, RejectedPeer, SafetyCopyQuestion, SyncProgress, SyncStatusResponse,
+};
 use crate::sync::transport::config::TransportConfig;
 use crate::sync::transport::endpoint_key::load_or_create_endpoint_key;
 use crate::sync::transport::handshake::{AuthenticatedConnection, HandshakeLimits};
@@ -73,6 +75,7 @@ pub trait EngineHost: Send + Sync + 'static {
     fn data_applied(&self);
     fn memories_removed(&self, memory_ids: &[String]);
     fn peer_rejected(&self, _endpoint: &str, _account_mismatch: bool, _reason: &str) {}
+    fn first_merge_finished(&self, _device_pub_hex: &str) {}
 }
 
 struct TauriHost {
@@ -92,6 +95,10 @@ impl EngineHost for TauriHost {
             refresh_unlocked_spaces(&app).await;
             let _ = app.emit("sync:conflicts", ());
         });
+    }
+
+    fn first_merge_finished(&self, device_pub_hex: &str) {
+        let _ = self.app.emit("sync:first-merge", device_pub_hex);
     }
 
     fn memories_removed(&self, memory_ids: &[String]) {
@@ -157,7 +164,13 @@ struct Shared {
     cycle_lock: Mutex<()>,
     started_at: std::time::Instant,
     network_allowed: Option<watch::Receiver<bool>>,
+    snapshots: Option<SnapshotPlace>,
+    failed_copies: Mutex<HashMap<[u8; 32], (std::time::Instant, SafetyCopyQuestion)>>,
 }
+
+/// A safety copy that failed for a reason other than space is tried again after this,
+/// not every cycle: each try copies the whole library.
+const FAILED_COPY_RETRY: std::time::Duration = std::time::Duration::from_secs(10 * 60);
 
 struct StatusObserver {
     host: Arc<dyn EngineHost>,
@@ -210,15 +223,22 @@ async fn start_transport(app: &AppHandle) -> Result<StartedTransport, String> {
     .await
     .ok_or("The system keyring didn't answer in time. Unlock it and try again.")??;
     let config = TransportConfig::from_environment(persisted::load_stored_config(&pool).await);
+    let port = persisted::load_listen_port(&pool).await;
     let (transport, events) = IrohTransport::start(
         &config,
         endpoint_key,
         credentials,
         HandshakeLimits::default(),
+        port,
     )
     .await
     .map_err(|e| e.to_string())?;
-    transport.pin_peers(persisted::load_known_peers(&pool).await);
+    if let Some(bound) = transport.bound_port().filter(|bound| Some(*bound) != port) {
+        if let Err(error) = persisted::save_listen_port(&pool, bound).await {
+            log::warn!("Couldn't remember the sync port: {error}");
+        }
+    }
+    transport.pin_peers_at(persisted::load_pinned_peers(&pool).await);
     Ok((transport, events))
 }
 
@@ -278,6 +298,11 @@ impl Shared {
             .values()
             .map(|link| (link.identity.clone(), link.connection.clone()))
             .collect();
+        let linked: Vec<[u8; 32]> = links
+            .iter()
+            .map(|(_, connection)| connection.peer().device_pub)
+            .collect();
+        self.drop_question_of_departed(&linked).await;
         if links.is_empty() {
             self.publish_unreachable().await;
             return;
@@ -289,13 +314,22 @@ impl Shared {
         .await;
         let mut failure: Option<String> = None;
         let mut incomplete: Option<String> = None;
+        let mut left_out = false;
         for (identity, connection) in links {
+            let device_pub = connection.peer().device_pub;
+            if !self.ready_for_first_pull(&device_pub).await {
+                left_out = true;
+                continue;
+            }
             match pull_from_peer(&self.context, connection.connection(), &identity).await {
                 Ok(report) => {
                     self.absorb(&report);
                     self.collect_garbage_after(&report).await;
                     if !report.is_complete() && incomplete.is_none() {
                         incomplete = Some(describe_rejections(&report));
+                    }
+                    if report.is_complete() {
+                        self.note_merged(&device_pub).await;
                     }
                 }
                 Err(error) => {
@@ -305,7 +339,7 @@ impl Shared {
             }
         }
         let now = now_millis();
-        let succeeded = failure.is_none() && incomplete.is_none();
+        let succeeded = failure.is_none() && incomplete.is_none() && !left_out;
         if succeeded {
             preferences::save_last_synced_at(&self.context.pool, now).await;
         }
@@ -325,11 +359,134 @@ impl Shared {
                 (None, None) => {
                     status.state = "idle".to_string();
                     status.error = None;
-                    status.last_synced_at = Some(now);
+                    // A device waiting on "Sync anyway?" hasn't synced.
+                    if !left_out {
+                        status.last_synced_at = Some(now);
+                    }
                 }
             }
         })
         .await;
+    }
+
+    /// Takes the safety copy before the first pull from a device. False leaves that device
+    /// out of this cycle and asks the person whether to sync without one.
+    async fn ready_for_first_pull(&self, device_pub: &[u8; 32]) -> bool {
+        let Some(place) = &self.snapshots else {
+            return true;
+        };
+        let ready = self.ask_before_first_pull(place, device_pub).await;
+        if ready {
+            self.settle_question(device_pub).await;
+        }
+        ready
+    }
+
+    /// The question stays published across cycles until its device is ready, so it is asked once.
+    async fn settle_question(&self, device_pub: &[u8; 32]) {
+        let device = hex::encode(device_pub);
+        let asked = self
+            .status
+            .read()
+            .await
+            .safety_copy
+            .as_ref()
+            .is_some_and(|question| question.device_pub_hex == device);
+        if asked {
+            self.publish(|status| status.safety_copy = None).await;
+        }
+    }
+
+    /// A question for a device no longer connected gives way, so another waiting one is asked.
+    async fn drop_question_of_departed(&self, linked: &[[u8; 32]]) {
+        let departed = self
+            .status
+            .read()
+            .await
+            .safety_copy
+            .as_ref()
+            .is_some_and(|asked| {
+                !linked
+                    .iter()
+                    .any(|device| hex::encode(device) == asked.device_pub_hex)
+            });
+        if departed {
+            self.publish(|status| status.safety_copy = None).await;
+        }
+    }
+
+    async fn ask_before_first_pull(&self, place: &SnapshotPlace, device_pub: &[u8; 32]) -> bool {
+        let recent_failure = self
+            .failed_copies
+            .lock()
+            .await
+            .get(device_pub)
+            .filter(|(at, _)| at.elapsed() < FAILED_COPY_RETRY)
+            .map(|(_, question)| question.clone());
+        let answered = snapshots::merge_recorded(&self.context.pool, device_pub)
+            .await
+            .unwrap_or(false);
+        if let Some(question) = recent_failure.filter(|_| !answered) {
+            self.ask(question).await;
+            return false;
+        }
+        let pool = &self.context.pool;
+        let name = devices::display_name(pool, device_pub).await;
+        let question = match snapshots::before_first_pull(pool, place, device_pub, &name).await {
+            Ok(Readiness::Ready) => return true,
+            Ok(Readiness::NoRoom { needed, available }) => SafetyCopyQuestion {
+                device_pub_hex: hex::encode(device_pub),
+                device_name: name,
+                reason: "no_room".to_string(),
+                needed_bytes: Some(needed),
+                available_bytes: Some(available),
+                detail: None,
+            },
+            Err(error) => {
+                log::warn!("Safety copy before the first sync failed: {error}");
+                let question = SafetyCopyQuestion {
+                    device_pub_hex: hex::encode(device_pub),
+                    device_name: name,
+                    reason: "failed".to_string(),
+                    needed_bytes: None,
+                    available_bytes: None,
+                    detail: Some(error),
+                };
+                self.failed_copies.lock().await.insert(
+                    *device_pub,
+                    (std::time::Instant::now(), question.clone()),
+                );
+                question
+            }
+        };
+        self.ask(question).await;
+        false
+    }
+
+    /// One question at a time: another waiting device is asked once this one is answered.
+    async fn ask(&self, question: SafetyCopyQuestion) {
+        let other_waiting = self
+            .status
+            .read()
+            .await
+            .safety_copy
+            .as_ref()
+            .is_some_and(|asked| asked.device_pub_hex != question.device_pub_hex);
+        if !other_waiting {
+            self.publish(|status| status.safety_copy = Some(question))
+                .await;
+        }
+    }
+
+    async fn note_merged(&self, device_pub: &[u8; 32]) {
+        if self.snapshots.is_none() {
+            return;
+        }
+        match snapshots::note_merged(&self.context.pool, device_pub).await {
+            Ok(true) => self.host.first_merge_finished(&hex::encode(device_pub)),
+            Ok(false) => {}
+            Err(error) => log::warn!("Couldn't record the first sync with a device: {error}"),
+        }
     }
 
     fn paused_for_network(&self) -> bool {
@@ -532,16 +689,22 @@ async fn track_transport_event(
                 refuse_removed_peer(shared, host, &connection).await;
                 return;
             }
-            match devices::note_authenticated_peer(
-                &shared.context.pool,
-                verified.device_index,
+            let pool = &shared.context.pool;
+            let listed =
+                devices::note_authenticated_peer(pool, verified.device_index, &verified.device_pub)
+                    .await
+                    .inspect_err(|error| log::warn!("Could not remember the sync device: {error}"))
+                    .unwrap_or(false);
+            let named = devices::name_inviter(
+                pool,
+                &verified.endpoint_id.to_string(),
                 &verified.device_pub,
             )
             .await
-            {
-                Ok(true) => shared.publish(|status| status.roster_revision += 1).await,
-                Ok(false) => {}
-                Err(error) => log::warn!("Could not remember the sync device: {error}"),
+            .inspect_err(|error| log::warn!("Could not name the inviting device: {error}"))
+            .unwrap_or(false);
+            if listed || named {
+                shared.publish(|status| status.roster_revision += 1).await;
             }
             match peer_identity(&verified) {
                 Ok(identity) => {
@@ -564,6 +727,17 @@ async fn track_transport_event(
             roster.connected(verified.endpoint_id, verified.device_index);
             shared.peers_changed(roster).await;
             remember_peer(&shared.context.pool, verified.endpoint_id).await;
+        }
+        TransportEvent::Addresses {
+            endpoint_id,
+            addresses,
+        } => {
+            if let Err(error) =
+                persisted::remember_peer_addresses(&shared.context.pool, endpoint_id, &addresses)
+                    .await
+            {
+                log::warn!("Couldn't remember where a sync peer was reached: {error}");
+            }
         }
         TransportEvent::PathChanged { endpoint_id, kind } => {
             if roster.path_changed(&endpoint_id, kind) {
@@ -588,6 +762,18 @@ async fn track_transport_event(
                 "Sync peer {} not accepted (other account: {account_mismatch}): {reason}",
                 endpoint_id.fmt_short()
             );
+            if account_mismatch {
+                let endpoint = endpoint_id.fmt_short().to_string();
+                shared
+                    .publish(|status| {
+                        status.rejected_peer = Some(RejectedPeer {
+                            endpoint,
+                            account_mismatch,
+                            at: now_millis(),
+                        })
+                    })
+                    .await;
+            }
             shared.host.peer_rejected(
                 &endpoint_id.fmt_short().to_string(),
                 account_mismatch,
@@ -600,8 +786,15 @@ async fn track_transport_event(
 impl SyncEngine {
     pub async fn start(app: AppHandle) -> Result<Self, String> {
         let config = app.path().app_config_dir().map_err(|e| e.to_string())?;
-        first_backup::gate::require_ready(&db::get_pool(&app)?, &config).await?;
+        if crate::commands::backup::restore::pending_exists_at(&config) {
+            return Err(
+                "A backup restore is pending. Close and reopen the app to finish it before syncing."
+                    .to_string(),
+            );
+        }
         let context = build_context(&app).await?;
+        let snapshots = SnapshotPlace::beside(&context.attachments);
+        snapshots::prune(&context.pool, &snapshots, snapshots::now_millis()).await;
         let foreground = app.state::<AppForeground>().subscribe();
         let network_allowed = app
             .try_state::<Arc<NetworkPolicy>>()
@@ -623,6 +816,7 @@ impl SyncEngine {
             transport_events,
             DEFAULT_CYCLE_INTERVAL,
             network_allowed,
+            Some(snapshots),
         ))
     }
 
@@ -633,6 +827,7 @@ impl SyncEngine {
         transport_events: mpsc::Receiver<HostEvent>,
         cycle_interval: std::time::Duration,
         network_allowed: Option<watch::Receiver<bool>>,
+        snapshots: Option<SnapshotPlace>,
     ) -> Self {
         let (shutdown_tx, shutdown_rx) = watch::channel(false);
         let notify = Arc::new(Notify::new());
@@ -654,6 +849,8 @@ impl SyncEngine {
             cycle_lock: Mutex::new(()),
             started_at: std::time::Instant::now(),
             network_allowed,
+            snapshots,
+            failed_copies: Mutex::new(HashMap::new()),
         });
         let grace = shared.clone();
         tauri::async_runtime::spawn(async move {
@@ -677,11 +874,10 @@ impl SyncEngine {
         tauri::async_runtime::spawn(async move {
             let (shared, transport_host) = (loop_shared, loop_host);
             log::info!("Sync engine started");
-            if let Some(at) = preferences::load_last_synced_at(&shared.context.pool).await {
-                shared
-                    .publish(|status| status.last_synced_at = Some(at))
-                    .await;
-            }
+            let last_synced_at = preferences::load_last_synced_at(&shared.context.pool).await;
+            shared
+                .publish(|status| status.last_synced_at = last_synced_at)
+                .await;
             loop {
                 tokio::select! {
                     _ = tokio::time::sleep(cycle_interval) => {},
@@ -726,6 +922,20 @@ impl SyncEngine {
 
     pub fn trigger(&self) {
         self.notify.notify_one();
+    }
+
+    /// The person answered the safety-copy question for this device.
+    pub async fn question_answered(&self, device_pub: &[u8; 32]) {
+        self.shared.settle_question(device_pub).await;
+    }
+
+    /// This device's sync endpoint address while the transport is up.
+    pub fn transport_address(&self) -> Option<iroh::EndpointAddr> {
+        self.host.address()
+    }
+
+    pub fn pin_peer(&self, peer: EndpointId, addresses: Vec<std::net::SocketAddr>) {
+        self.host.pin_peer_at(peer, addresses);
     }
 
     pub fn stop(&self) {

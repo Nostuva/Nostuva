@@ -6,7 +6,7 @@ What Nostuva does in its first release, what is planned next and what is still o
 
 A short summary; [README.md](README.md) describes each part.
 
-- **One local library.** Notes and to-dos, photos, video, PDFs and other files, links, voice recordings and counters in one SQLite file on your device. Free, no account, no ads. Source-available under `FSL-1.1-ALv2`, not open source as the OSI defines it.
+- **One local library.** Notes and to-dos, photos, video, PDFs and other files, links, voice recordings and counters in one SQLite file on your device. Free, no account, no ads. Open source under `MPL-2.0`.
 - **Block editor and to-dos** with `/` blocks, `#` tags, `@` dates, tables, columns, a spoiler veil, repeating to-dos and reminders.
 - **PDF viewer with an annotation layer** that never changes the original file, and export of the original or an annotated copy.
 - **Voice recordings** from the microphone on desktop and Android.

@@ -9,6 +9,7 @@ mod node;
 mod peers;
 mod remap_fixture;
 mod restart;
+mod restore_counters;
 mod validation;
 
 mod merge_quiet;

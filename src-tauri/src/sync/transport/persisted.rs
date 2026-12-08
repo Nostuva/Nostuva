@@ -1,3 +1,6 @@
+use std::collections::HashMap;
+use std::net::SocketAddr;
+
 use iroh::EndpointId;
 use sqlx::SqlitePool;
 
@@ -6,6 +9,10 @@ use crate::app_meta::{read_meta, write_meta};
 
 const CONFIG_KEY: &str = "sync_transport_config";
 const KNOWN_PEERS_KEY: &str = "sync_known_peers";
+/// Device state, scrubbed from exports: where other devices were last reached, and the port
+/// this device listens on so they can reach it there again.
+pub const PEER_ADDRESSES_KEY: &str = "sync_peer_addresses";
+pub const LISTEN_PORT_KEY: &str = "sync_listen_port";
 
 pub async fn load_stored_config(pool: &SqlitePool) -> Option<TransportConfig> {
     let raw = read_meta(pool, CONFIG_KEY)
@@ -38,7 +45,70 @@ pub async fn load_known_peers(pool: &SqlitePool) -> Vec<EndpointId> {
         .collect()
 }
 
+pub async fn load_peer_addresses(pool: &SqlitePool) -> HashMap<EndpointId, Vec<SocketAddr>> {
+    let raw = read_meta(pool, PEER_ADDRESSES_KEY)
+        .await
+        .inspect_err(|error| log::warn!("{error}"))
+        .ok()
+        .flatten()
+        .unwrap_or_default();
+    serde_json::from_str::<HashMap<String, Vec<SocketAddr>>>(&raw)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|(id, addresses)| Some((id.parse().ok()?, addresses)))
+        .collect()
+}
+
+async fn save_peer_addresses(
+    pool: &SqlitePool,
+    book: &HashMap<EndpointId, Vec<SocketAddr>>,
+) -> Result<(), String> {
+    let raw: HashMap<String, &Vec<SocketAddr>> =
+        book.iter().map(|(id, addrs)| (id.to_string(), addrs)).collect();
+    let raw = serde_json::to_string(&raw).map_err(|e| e.to_string())?;
+    write_meta(pool, PEER_ADDRESSES_KEY, &raw).await
+}
+
+pub async fn remember_peer_addresses(
+    pool: &SqlitePool,
+    peer: EndpointId,
+    addresses: &[SocketAddr],
+) -> Result<(), String> {
+    let mut book = load_peer_addresses(pool).await;
+    if book.get(&peer).map(Vec::as_slice) == Some(addresses) {
+        return Ok(());
+    }
+    book.insert(peer, addresses.to_vec());
+    save_peer_addresses(pool, &book).await
+}
+
+/// Known peers with the addresses this device last reached them at.
+pub async fn load_pinned_peers(pool: &SqlitePool) -> Vec<(EndpointId, Vec<SocketAddr>)> {
+    let mut addresses = load_peer_addresses(pool).await;
+    load_known_peers(pool)
+        .await
+        .into_iter()
+        .map(|peer| (peer, addresses.remove(&peer).unwrap_or_default()))
+        .collect()
+}
+
+pub async fn load_listen_port(pool: &SqlitePool) -> Option<u16> {
+    read_meta(pool, LISTEN_PORT_KEY)
+        .await
+        .ok()
+        .flatten()
+        .and_then(|value| value.parse().ok())
+}
+
+pub async fn save_listen_port(pool: &SqlitePool, port: u16) -> Result<(), String> {
+    write_meta(pool, LISTEN_PORT_KEY, &port.to_string()).await
+}
+
 pub async fn forget_known_peer(pool: &SqlitePool, peer: EndpointId) -> Result<(), String> {
+    let mut book = load_peer_addresses(pool).await;
+    if book.remove(&peer).is_some() {
+        save_peer_addresses(pool, &book).await?;
+    }
     let mut peers = load_known_peers(pool).await;
     let before = peers.len();
     peers.retain(|known| *known != peer);
@@ -130,6 +200,22 @@ mod tests {
             remember_known_peer(&pool, first).await.unwrap();
             remember_known_peer(&pool, second).await.unwrap();
             assert_eq!(load_known_peers(&pool).await, vec![first, second]);
+        });
+    }
+
+    #[test]
+    fn peer_addresses_are_kept_per_peer_and_forgotten_with_it() {
+        tauri::async_runtime::block_on(async {
+            let dir = tempfile::tempdir().unwrap();
+            let pool = pool(&dir).await;
+            let tailscale: SocketAddr = "100.64.0.7:41641".parse().unwrap();
+            let peer = SecretKey::generate().public();
+            remember_known_peer(&pool, peer).await.unwrap();
+            remember_peer_addresses(&pool, peer, &[tailscale]).await.unwrap();
+            assert_eq!(load_pinned_peers(&pool).await, vec![(peer, vec![tailscale])]);
+            forget_known_peer(&pool, peer).await.unwrap();
+            assert!(load_peer_addresses(&pool).await.is_empty());
+            assert!(load_pinned_peers(&pool).await.is_empty());
         });
     }
 }

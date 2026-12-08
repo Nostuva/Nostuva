@@ -366,7 +366,12 @@ where
                     .bind(&file.content_hash)
                     .fetch_optional(&self.ctx.pool)
                     .await;
-            if !matches!(known, Ok(None)) {
+            if !matches!(known, Ok(None))
+                || !matches!(
+                    crate::sync::snapshots::holds::is_held(&self.ctx.pool, &file.content_hash).await,
+                    Ok(false)
+                )
+            {
                 continue;
             }
             for relpath in [

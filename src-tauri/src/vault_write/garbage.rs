@@ -323,7 +323,7 @@ async fn remove_planned(
         let outcome = apply_plan(&mut conn, unlocked, &plan, &still_open).await;
         match settle(&mut conn, outcome).await? {
             Some(collected) => {
-                remove_object_files(ctx.attachments(), &collected.removed_objects);
+                remove_object_files(ctx.pool, ctx.attachments(), &collected.removed_objects).await;
                 return Ok(collected);
             }
             None => continue,
@@ -367,11 +367,14 @@ pub(super) async fn apply_plan(
     }))
 }
 
-fn remove_object_files(attachments: &Path, object_ids: &[ObjectId]) {
+async fn remove_object_files(pool: &SqlitePool, attachments: &Path, object_ids: &[ObjectId]) {
     for object_id in object_ids {
         let Ok(relpath) = vault_files::object_relpath(&object_id.to_hex()) else {
             continue;
         };
+        if !matches!(crate::sync::snapshots::holds::is_held(pool, &object_id.to_hex()).await, Ok(false)) {
+            continue;
+        }
         if let Err(error) = vault_files::remove_file_and_empty_parents(attachments, &relpath) {
             log::warn!("[vault_gc] could not remove a sealed object: {error}");
         }
@@ -390,7 +393,10 @@ pub async fn sweep_orphan_objects(
         .collect();
     let mut removed = 0;
     for object_id in vault_files::published_object_ids(attachments).map_err(SessionError::Files)? {
-        if known.contains(&object_id) || !is_older_than(attachments, &object_id, min_age) {
+        if known.contains(&object_id)
+            || !is_older_than(attachments, &object_id, min_age)
+            || crate::sync::snapshots::holds::is_held(pool, &object_id).await?
+        {
             continue;
         }
         let relpath = vault_files::object_relpath(&object_id).map_err(SessionError::Files)?;

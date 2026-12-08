@@ -414,17 +414,23 @@ export const SHARED_CHANNELS: Record<string, ChannelUse | ChannelUse[]> = {
   "src/lib/commands/sync.ts#allowRemovedDevice": safe(APP_STATE),
   "src/lib/commands/sync.ts#getLinkedDevices": safe(APP_STATE),
   "src/lib/commands/sync.ts#getRemovedDevices": safe(APP_STATE),
+  "src/lib/commands/sync.ts#getInvitingDevice": safe(APP_STATE),
   "src/lib/commands/sync.ts#getSyncRelay": safe(PREFERENCE),
   "src/lib/commands/sync.ts#removeDevice": safe(APP_STATE),
   "src/lib/commands/sync.ts#setSyncRelay": safe(PREFERENCE),
   "src/lib/commands/sync.ts#startSync": safe(APP_STATE),
   "src/lib/commands/sync.ts#stopSync": safe(APP_STATE),
   "src/lib/commands/sync.ts#triggerSync": safe(APP_STATE),
-  "src/lib/commands/firstSyncBackup.ts#createFirstSyncBackup": safe(
-    "An explicit account-level recovery operation. Vault records remain sealed in the backup",
+  "src/lib/commands/sync.ts#listDuplicates": safe(
+    "Reads plain memories only; protected spaces are never in these tables",
   ),
-  "src/lib/commands/firstSyncBackup.ts#getFirstSyncBackupStatus":
-    safe(APP_STATE),
+  "src/lib/commands/sync.ts#syncWithoutSafetyCopy": safe(APP_STATE),
+  "src/lib/commands/sync.ts#listSyncSnapshots": safe(
+    "Lists safety copies by device and date; returns no memory content",
+  ),
+  "src/lib/commands/sync.ts#deleteSyncSnapshots": safe(
+    "Deletes the safety-copy folders so no unprotected copy outlives protecting",
+  ),
   "src/lib/commands/tracing.ts#getTraceStatus": safe(PREFERENCE),
   "src/lib/commands/tracing.ts#setTraceMode": safe(PREFERENCE),
   "src/lib/commands/diagnostics.ts#getCrashReporting": safe(PREFERENCE),

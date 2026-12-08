@@ -9,7 +9,7 @@ import {
 } from "$lib/commands/trash";
 import { trashCopy } from "./copy";
 
-function refreshMemoryViews(): Promise<unknown> {
+export function refreshMemoryViews(): Promise<unknown> {
   return Promise.all([
     appStatus.refreshTrash(),
     invalidate("trash:list"),

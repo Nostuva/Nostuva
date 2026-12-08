@@ -36,6 +36,22 @@ pub fn derive_device_keypair(seed: &[u8], device_index: u32) -> (SigningKey, Ver
     (signing, verifying)
 }
 
+/// The key of a device added by pairing: derived from the account signing key, so the
+/// recovery phrase reproduces it like a seed-derived device key.
+pub fn derive_paired_device_keypair(
+    master: &SigningKey,
+    device_index: u32,
+) -> (SigningKey, VerifyingKey) {
+    let hk = Hkdf::<Sha512>::new(Some(IDENTITY_SALT), &master.to_bytes());
+    let mut okm = [0u8; 32];
+    let info = format!("paired-device/{device_index}/ed25519");
+    hk.expand(info.as_bytes(), &mut okm)
+        .expect("HKDF expand failed");
+    let signing = SigningKey::from_bytes(&okm);
+    let verifying = signing.verifying_key();
+    (signing, verifying)
+}
+
 pub fn derive_sync_enc_key(seed: &[u8]) -> [u8; 32] {
     let hk = Hkdf::<Sha512>::new(Some(IDENTITY_SALT), seed);
     let mut okm = [0u8; 32];

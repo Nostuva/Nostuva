@@ -73,9 +73,43 @@ pub async fn initialize_device(
     app: AppHandle,
     seed_phrase: String,
     device_name: String,
+    joining: Option<bool>,
 ) -> Result<DeviceIdentityResponse, String> {
     log::info!("Initializing device identity");
-    identity::initialize_identity(&app, &seed_phrase, &device_name).await
+    let created = identity::initialize_identity(&app, &seed_phrase, &device_name).await?;
+    if joining == Some(true) {
+        let pool = db::get_pool(&app)?;
+        crate::app_meta::write_meta(&pool, identity::PHRASE_JOIN_PENDING, "1").await?;
+        sync::snapshots::expect_duplicate_review(&pool).await?;
+    }
+    Ok(created)
+}
+
+#[tauri::command]
+pub async fn phrase_join_pending(app: AppHandle) -> Result<bool, String> {
+    let pool = db::get_pool(&app)?;
+    Ok(crate::app_meta::read_meta(&pool, identity::PHRASE_JOIN_PENDING)
+        .await?
+        .is_some())
+}
+
+/// The device this one joined with a code, named from pairing, until it first connects.
+#[tauri::command]
+pub async fn get_inviting_device(
+    app: AppHandle,
+) -> Result<Option<devices::InvitingDevice>, String> {
+    devices::inviting_device(&db::get_pool(&app)?).await
+}
+
+/// A device of the account answered, or the person chose to set up anyway.
+#[tauri::command]
+pub async fn finish_phrase_join(app: AppHandle) -> Result<(), String> {
+    sqlx::query("DELETE FROM app_meta WHERE key = $1")
+        .bind(identity::PHRASE_JOIN_PENDING)
+        .execute(&db::get_pool(&app)?)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 #[tauri::command]
@@ -160,7 +194,8 @@ pub async fn start_sync(app: AppHandle) -> Result<(), String> {
     // Verify identity exists before starting sync
     if !identity::has_identity(&app).await? {
         return Err(
-            "Cannot start sync without a device identity. Set up your identity first.".to_string(),
+            "Sync needs an account on this device. Create one or join with a code first."
+                .to_string(),
         );
     }
 
@@ -266,4 +301,116 @@ pub async fn trigger_sync(app: AppHandle) -> Result<(), String> {
         }
         None => Err("Sync engine is not running".to_string()),
     }
+}
+
+fn snapshot_place(app: &AppHandle) -> Result<sync::snapshots::SnapshotPlace, String> {
+    Ok(sync::snapshots::SnapshotPlace::beside(
+        &db::get_attachments_dir(app)?,
+    ))
+}
+
+#[tauri::command]
+pub async fn list_sync_snapshots(
+    app: AppHandle,
+) -> Result<Vec<sync::snapshots::SnapshotEntry>, String> {
+    let pool = db::get_pool(&app)?;
+    sync::snapshots::prune(&pool, &snapshot_place(&app)?, sync::snapshots::now_millis()).await;
+    sync::snapshots::list(&pool).await
+}
+
+#[tauri::command]
+pub async fn delete_sync_snapshots(app: AppHandle) -> Result<usize, String> {
+    sync::snapshots::delete_all(&db::get_pool(&app)?, &snapshot_place(&app)?).await
+}
+
+/// Stages the safety copy for the next launch, turns sync off and, when asked, removes the
+/// device the copy was taken for (in the restored library).
+#[tauri::command]
+pub async fn restore_sync_snapshot(
+    app: AppHandle,
+    id: String,
+    remove_device: bool,
+) -> Result<(), String> {
+    if crate::commands::backup::restore::pending_exists(&app)? {
+        return Err("A restore is already pending. Close and reopen the app first.".to_string());
+    }
+    stop_running_engine(&app).await;
+    let pool = db::get_pool(&app)?;
+    preferences::set_enabled(&pool, false).await?;
+    let config = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    let staged = sync::snapshots::prepare_restore(
+        &pool,
+        &snapshot_place(&app)?,
+        &id,
+        &config,
+        remove_device,
+    )
+    .await?;
+    crate::commands::backup::restore::stage(&app, staged.path())?;
+    log::info!("Safety copy staged for the next launch");
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn sync_without_safety_copy(
+    app: AppHandle,
+    device_pub_hex: String,
+) -> Result<(), String> {
+    let device_pub = hex::decode(&device_pub_hex).map_err(|_| "Unknown device".to_string())?;
+    sync::snapshots::skip(&db::get_pool(&app)?, &device_pub).await?;
+    if let Some(engine) = app.state::<SyncManagedState>().engine.lock().await.as_ref() {
+        if let Ok(device) = <[u8; 32]>::try_from(device_pub.as_slice()) {
+            engine.question_answered(&device).await;
+        }
+        engine.trigger();
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn forget_unpaired_identity(app: AppHandle) -> Result<(), String> {
+    stop_running_engine(&app).await;
+    identity::forget_unpaired_identity(&db::get_pool(&app)?).await?;
+    log::info!("Forgot a phrase join that found no device of its account");
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn list_duplicates(app: AppHandle) -> Result<sync::duplicates::DuplicateReview, String> {
+    sync::duplicates::review(&db::get_pool(&app)?).await
+}
+
+/// Returns the tags the kept memory gained, so the frontend can run their behaviours.
+#[tauri::command]
+pub async fn merge_duplicate_memories(
+    app: AppHandle,
+    keep_id: String,
+    other_id: String,
+) -> Result<Vec<String>, String> {
+    let now = identity::now_millis()?;
+    let pool = db::get_pool(&app)?;
+    let gained = sync::duplicates::combine_into(&pool, &keep_id, &other_id, now).await?;
+    // The merge is committed; reporting a failure here would skip the tag behaviours.
+    if let Err(error) = app
+        .state::<crate::vectors::VectorIndex>()
+        .remove_memory(&other_id)
+    {
+        log::warn!("Merged a duplicate but couldn't drop it from search: {error}");
+    }
+    crate::scheduler::sync_os_alarms(&app).await;
+    Ok(gained)
+}
+
+#[tauri::command]
+pub async fn merge_duplicate_spaces(
+    app: AppHandle,
+    keep_id: String,
+    other_id: String,
+) -> Result<(), String> {
+    sync::duplicates::merge_spaces(&db::get_pool(&app)?, &keep_id, &other_id).await
+}
+
+#[tauri::command]
+pub async fn finish_duplicate_review(app: AppHandle) -> Result<(), String> {
+    sync::duplicates::finish(&db::get_pool(&app)?).await
 }

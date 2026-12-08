@@ -66,3 +66,18 @@ pub fn require_lineage(memory: Option<&ProjectedMemory>) -> SessionResult<&Linea
         .map(|memory| &memory.lineage)
         .ok_or(SessionError::NotFound("memory"))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sync::versions::floor;
+
+    #[test]
+    fn a_sealed_version_after_a_restore_counts_above_the_floor() {
+        let device = DeviceId::parse("sealed-restored").unwrap();
+        floor::raise(device.as_str(), 7);
+        let header =
+            successor_header(&device, "m1", None, Content::Tombstone, 0, 0).unwrap();
+        assert_eq!(header.vector.counter(device.as_str()), 8);
+    }
+}

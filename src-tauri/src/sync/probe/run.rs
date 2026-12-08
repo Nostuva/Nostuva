@@ -206,6 +206,7 @@ fn wiring_from(args: &Args, dir: &std::path::Path) -> Result<Wiring, String> {
         options: TransportOptions {
             discovery,
             direct_paths: args.optional("relay-only").is_none(),
+            port: None,
         },
         addr_out: args.path("addr-out")?,
         dial_file: args.optional("dial").map(PathBuf::from),
@@ -264,6 +265,7 @@ pub async fn run(args: &Args) -> Result<Value, String> {
         host,
         events,
         cycle,
+        None,
         None,
     );
 

@@ -6,6 +6,7 @@ mod durability;
 mod fetch;
 mod files;
 mod garbage;
+pub(crate) use garbage::{library_files, open_conflict_files};
 mod manifest;
 mod partial;
 mod provider;

@@ -441,3 +441,19 @@ fn date_and_tag_chips_survive_a_backup_round_trip() {
         assert_eq!(tags, vec!["dentist-visit".to_string()]);
     });
 }
+
+#[test]
+fn a_backup_never_carries_a_phrase_join_in_progress() {
+    tauri::async_runtime::block_on(async {
+        let work = tempfile::tempdir().unwrap();
+        let pool = crate::testing::migrated_pool_with_history(&work.path().join("live.db")).await;
+        crate::app_meta::write_meta(&pool, crate::identity::PHRASE_JOIN_PENDING, "1")
+            .await
+            .unwrap();
+        scrub_device_state(&pool).await.unwrap();
+        let pending = crate::app_meta::read_meta(&pool, crate::identity::PHRASE_JOIN_PENDING)
+            .await
+            .unwrap();
+        assert_eq!(pending, None);
+    });
+}

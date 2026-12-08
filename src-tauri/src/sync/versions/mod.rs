@@ -1,6 +1,7 @@
 pub(crate) mod automatic;
 mod conflicts;
 mod error;
+pub mod floor;
 pub(crate) mod history;
 mod local;
 mod model;

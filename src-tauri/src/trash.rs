@@ -574,7 +574,10 @@ async fn remove_unreferenced_files(
                 .fetch_one(&mut *tx)
                 .await
                 .map_err(|e| db_error("recheck attachment references", e))?;
-        if referenced {
+        let held = crate::sync::snapshots::holds::is_held(&mut *tx, content_hash)
+            .await
+            .map_err(|e| db_error("check safety copies", e))?;
+        if referenced || held {
             continue;
         }
         released.insert(content_hash.as_str());

@@ -372,3 +372,55 @@ async fn a_version_1_library_is_still_found_by_search_after_upgrading() {
     .unwrap();
     assert_eq!(found, ["note"]);
 }
+
+// A device that synced on version 1: itself and two peers it had already met.
+const VERSION_1_SYNCED_DEVICE: &str = "
+INSERT INTO device_identity (id, device_index, device_name, device_platform, master_pub,
+                             device_pub, device_cert, x25519_pub, created_at)
+  VALUES (1, 5, 'Laptop', 'linux', zeroblob(32), x'01', zeroblob(64), zeroblob(32), 1764000000000);
+INSERT INTO account_devices (device_index, device_name, device_platform, device_pub, device_cert,
+                             last_seen_at, added_at) VALUES
+  (5, 'Laptop', 'linux', x'01', zeroblob(64), 1764000000000, 1764000000000),
+  (6, 'Phone', 'android', x'02', x'', 1764000100000, 1764000050000),
+  (7, 'Tablet', 'android', x'03', x'', NULL, 1764000060000);
+";
+
+#[tokio::test]
+async fn devices_met_before_version_2_need_no_safety_copy_and_keep_their_keys() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = version_1_library(&dir.path().join("library.db")).await;
+    sqlx::raw_sql(VERSION_1_SYNCED_DEVICE)
+        .execute(&library)
+        .await
+        .unwrap();
+    sqlx_migrator(REGISTRY).run(&library).await.unwrap();
+    let merges: Vec<(Vec<u8>, String, Option<i64>, String)> = sqlx::query_as(
+        "SELECT device_pub, snapshot, merged_at, review_state FROM sync_device_merges ORDER BY device_pub",
+    )
+    .fetch_all(&library)
+    .await
+    .unwrap();
+    assert_eq!(
+        merges,
+        [
+            (
+                vec![2],
+                "before_update".into(),
+                Some(1764000100000),
+                "none".into()
+            ),
+            (
+                vec![3],
+                "before_update".into(),
+                Some(1764000060000),
+                "none".into()
+            ),
+        ]
+    );
+    let identity: (String, Option<Vec<u8>>) =
+        sqlx::query_as("SELECT device_name, master_priv_enc FROM device_identity")
+            .fetch_one(&library)
+            .await
+            .unwrap();
+    assert_eq!(identity, ("Laptop".to_string(), None));
+}

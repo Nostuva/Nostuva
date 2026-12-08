@@ -19,12 +19,14 @@
     formatRelativeTime,
     isSyncRunning,
     PROTECTED_SPACES_NOTE,
+    ACCOUNT_MISMATCH_NOTE,
+    safetyCopyQuestion,
+    showsAccountMismatch,
     syncProgressView,
     syncView,
     type SyncTone,
   } from "$lib/sync/view";
   import Notice from "$lib/components/Places/ui/Notice.svelte";
-  import SyncBackupFlow from "./SyncBackupFlow.svelte";
   import SyncKeyringNotice from "./SyncKeyringNotice.svelte";
   import SyncRelayField from "./SyncRelayField.svelte";
   import SyncSecretsRecovery from "./SyncSecretsRecovery.svelte";
@@ -47,7 +49,6 @@
   let { secretsStatus, onsecretsrecovered }: Props = $props();
 
   let now = $state(Date.now());
-  let switchWrap = $state<HTMLElement>();
 
   const status = $derived(syncStore.status);
   const view = $derived(syncView(status, syncStore.relayUrl !== ""));
@@ -62,6 +63,10 @@
       ? formatRelativeTime(status.lastSyncedAt, now)
       : "Not yet",
   );
+  const question = $derived(
+    status.safetyCopy ? safetyCopyQuestion(status.safetyCopy) : null,
+  );
+  const mismatch = $derived(showsAccountMismatch(status, now));
   const conflictLabel = $derived(
     `${status.conflictCount} ${status.conflictCount === 1 ? "conflict needs" : "conflicts need"} your choice`,
   );
@@ -81,16 +86,9 @@
   async function handleSwitch() {
     if (running) {
       await syncStore.stop();
-    } else if (syncStore.enableOpen) {
-      syncStore.cancelEnable();
     } else {
-      await syncStore.requestEnable();
+      await syncStore.start();
     }
-  }
-
-  function handleCancelFlow() {
-    syncStore.cancelEnable();
-    switchWrap?.querySelector<HTMLElement>("[role=switch]")?.focus();
   }
 </script>
 
@@ -106,7 +104,7 @@
   <div data-testid="sync-section">
     <Row id="sync-switch" title="Sync" note={BOTH_APPS_OPEN_NOTE}>
       {#snippet control({ labelledby, describedby })}
-        <div bind:this={switchWrap}>
+        <div>
           <Switch
             checked={running}
             disabled={switching || !secretsReady}
@@ -119,9 +117,32 @@
       {/snippet}
     </Row>
 
-    {#if syncStore.enableOpen && !running}
-      <div class="py-3">
-        <SyncBackupFlow oncancel={handleCancelFlow} />
+    {#if status.safetyCopy && question}
+      {@const waiting = status.safetyCopy}
+      <div
+        id="safety-copy"
+        class="scroll-mt-24 space-y-3 py-3"
+        data-testid="safety-copy-question"
+      >
+        <p class="text-[0.9rem] font-medium text-white/90" role="alert">
+          {question.title}
+        </p>
+        <p class="nk-body">{question.detail}</p>
+        <div class="flex gap-3">
+          <Btn kind="quiet" onclick={() => syncStore.stop()}>Turn sync off</Btn>
+          <Btn
+            kind="primary"
+            onclick={() => syncStore.syncAnyway(waiting.devicePubHex)}
+          >
+            Sync anyway
+          </Btn>
+        </div>
+      </div>
+    {/if}
+
+    {#if mismatch}
+      <div class="py-3" data-testid="sync-account-mismatch">
+        <Notice tone="error" role="alert">{ACCOUNT_MISMATCH_NOTE}</Notice>
       </div>
     {/if}
 

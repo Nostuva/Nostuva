@@ -91,6 +91,7 @@ async fn import(archive: &Path, password: Option<&str>, work: &Path) -> Result<T
         password.map(str::to_string),
         work,
         &work.join("staging"),
+        None,
     )
     .await
 }
@@ -161,6 +162,39 @@ fn export_import_and_restore_round_trip_at_the_latest_schema() {
         assert_eq!(fs::read(local.join("voice.ogg")).unwrap(), AUDIO);
         assert_eq!(fs::read(local.join("voice.thumb")).unwrap(), THUMB);
         assert!(!restored_root.path().join("config/import-pending").exists());
+    });
+}
+
+#[test]
+fn importing_a_backup_keeps_this_devices_safety_copies() {
+    tauri::async_runtime::block_on(async {
+        let library = Library::new().await;
+        library.add_voice_memory_with_thumbnail().await;
+        let archive = library.export(None).await.unwrap();
+        library
+            .execute(
+                "INSERT INTO sync_snapshots (id, device_pub, device_name, relpath, database_bytes, created_at)
+                 VALUES ('copy-1', x'07', 'Pixel', 'sync-snapshots/copy-1', 10, 1)",
+            )
+            .await;
+
+        let work = tempfile::tempdir().unwrap();
+        let extracted = open_archive(
+            &archive,
+            None,
+            work.path(),
+            &work.path().join("staging"),
+            Some(&library.pool),
+        )
+        .await
+        .unwrap();
+        let staged = snapshot_pool(&extracted.path().join("database.sqlite"))
+            .await
+            .unwrap();
+        assert_eq!(
+            scalar(&staged, "SELECT id FROM sync_snapshots").await,
+            "copy-1"
+        );
     });
 }
 
@@ -387,73 +421,6 @@ fn exported_archives_never_carry_the_first_sync_marker() {
         assert_eq!(
             scalar(&exported, "SELECT COUNT(*) || '' FROM first_sync_backup").await,
             "0"
-        );
-    });
-}
-
-#[test]
-fn restoring_an_archive_that_carries_a_marker_resets_it_and_blocks_sync_again() {
-    tauri::async_runtime::block_on(async {
-        let library = Library::new().await;
-        library.execute(MARKER_ROW).await;
-        let snapshot = library.snapshot().await;
-        let work = tempfile::tempdir().unwrap();
-        let zip = work.path().join("with-marker.zip");
-        archive::create(&snapshot, &library.attachments, &[], LATEST_VERSION, &zip).unwrap();
-
-        let extracted = import(&zip, None, work.path()).await.unwrap();
-        let staged = snapshot_pool(&extracted.path().join("database.sqlite"))
-            .await
-            .unwrap();
-        assert_eq!(
-            scalar(&staged, "SELECT COUNT(*) || '' FROM first_sync_backup").await,
-            "0"
-        );
-        staged.close().await;
-
-        let root = tempfile::tempdir().unwrap();
-        let restored = restore_into(extracted, root.path()).await;
-        assert_eq!(
-            scalar(&restored, "SELECT COUNT(*) || '' FROM first_sync_backup").await,
-            "0"
-        );
-        let refused =
-            crate::sync::first_backup::gate::require_ready(&restored, &root.path().join("config"))
-                .await
-                .unwrap_err();
-        assert!(
-            refused.contains("verified, password-protected backup"),
-            "{refused}"
-        );
-    });
-}
-
-#[test]
-fn restoring_a_first_sync_backup_resets_the_marker_of_the_restored_library() {
-    tauri::async_runtime::block_on(async {
-        let library = Library::new().await;
-        library.add_voice_memory_with_thumbnail().await;
-        let archive = library.export(Some(SYNTHETIC_PASSWORD)).await.unwrap();
-        library.execute(MARKER_ROW).await;
-
-        let work = tempfile::tempdir().unwrap();
-        let extracted = import(&archive, Some(SYNTHETIC_PASSWORD), work.path())
-            .await
-            .unwrap();
-        let root = tempfile::tempdir().unwrap();
-        let restored = restore_into(extracted, root.path()).await;
-
-        assert_eq!(
-            scalar(&restored, "SELECT COUNT(*) || '' FROM first_sync_backup").await,
-            "0"
-        );
-        assert_eq!(
-            scalar(
-                &library.pool,
-                "SELECT COUNT(*) || '' FROM first_sync_backup"
-            )
-            .await,
-            "1"
         );
     });
 }

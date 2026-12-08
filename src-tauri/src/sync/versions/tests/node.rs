@@ -219,6 +219,23 @@ impl Node {
         self.receive(&from.id, &bundle).await.unwrap()
     }
 
+    /// The library as a safety copy holds it: a `VACUUM INTO` of the live database.
+    pub async fn safety_copy(&self) -> TempDir {
+        let copy = tempfile::tempdir().unwrap();
+        sqlx::query("VACUUM INTO ?")
+            .bind(copy.path().join("library.db").to_string_lossy().as_ref())
+            .execute(&self.pool)
+            .await
+            .unwrap();
+        copy
+    }
+
+    pub async fn restore(&mut self, copy: TempDir) {
+        self.pool.close().await;
+        self.pool = connect(&copy.path().join("library.db")).await;
+        self.dir = copy;
+    }
+
     pub async fn restart(&mut self) {
         self.pool.close().await;
         self.pool = connect(&self.dir.path().join("library.db")).await;

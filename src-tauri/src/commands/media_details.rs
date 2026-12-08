@@ -3,7 +3,10 @@ use std::path::Path;
 use tauri::AppHandle;
 use tauri_plugin_store::StoreExt;
 
+use serde::Serialize;
+
 use crate::media::location::{self, MediaMetadata};
+use crate::sync::snapshots::holds;
 
 use super::ingest::{get_attachment_info, mime_type_from_extension};
 use super::save_copy::MAX_STORED_COPY_BYTES;
@@ -48,18 +51,41 @@ pub(super) fn clean_copy(bytes: Vec<u8>, mime: &str, enabled: bool) -> Result<Ve
     }
 }
 
+#[derive(Serialize)]
+pub struct AttachmentDetails {
+    #[serde(flatten)]
+    details: MediaMetadata,
+    /// The original is still kept for a safety copy: when it was taken and when it expires.
+    held_by_copy: Option<HeldOriginal>,
+}
+
+#[derive(Serialize)]
+pub struct HeldOriginal {
+    from: i64,
+    until: i64,
+}
+
 #[tauri::command]
 pub async fn attachment_media_details(
     app: AppHandle,
     attachment_id: String,
-) -> Result<MediaMetadata, String> {
+) -> Result<AttachmentDetails, String> {
     let (path, mime) = get_attachment_info(&app, &attachment_id).await?;
-    tauri::async_runtime::spawn_blocking(move || {
+    let (hash, details) = tauri::async_runtime::spawn_blocking(move || {
         let bytes = read_original(&path)?;
-        Ok(location::inspect(&bytes, &mime))
+        let hash = crate::commands::ingest::compute_hash(&bytes);
+        Ok::<_, String>((hash, location::inspect(&bytes, &mime)))
     })
     .await
-    .map_err(|error| error.to_string())?
+    .map_err(|error| error.to_string())??;
+    let pool = crate::db::get_pool(&app)?;
+    let held_by_copy = holds::held_between(&pool, &hash)
+        .await?
+        .map(|(from, until)| HeldOriginal { from, until });
+    Ok(AttachmentDetails {
+        details,
+        held_by_copy,
+    })
 }
 
 #[tauri::command]
@@ -67,6 +93,7 @@ pub async fn remove_attachment_metadata(
     app: AppHandle,
     memory_id: String,
     attachment_id: String,
+    also_from_safety_copies: Option<bool>,
 ) -> Result<bool, String> {
     let (path, mime) = get_attachment_info(&app, &attachment_id).await?;
     if !mime.starts_with("image/") && !mime.starts_with("video/") {
@@ -89,6 +116,7 @@ pub async fn remove_attachment_metadata(
         &hash,
         &bytes,
         &mime,
+        also_from_safety_copies == Some(true),
     )
     .await
 }

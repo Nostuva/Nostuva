@@ -1,6 +1,11 @@
 import { listen } from "@tauri-apps/api/event";
 import { error as logError } from "@tauri-apps/plugin-log";
-import { getSyncStatus, listSyncConflicts, trashCount } from "$commands";
+import {
+  getSyncStatus,
+  listDuplicates,
+  listSyncConflicts,
+  trashCount,
+} from "$commands";
 import type { SyncStatus } from "$commands";
 import { buildNeeds, type StatusNeed } from "$lib/settings/needs";
 import { privacySettings } from "$lib/settings/privacySettings.svelte";
@@ -10,12 +15,13 @@ import { sceneSettings } from "$lib/scene/sceneSettings.svelte";
 import { statusLines, type StatusLine } from "$lib/settings/statusLines";
 import type { PlaceId } from "$lib/settings/places";
 import { splitConflicts } from "$lib/sync/conflictView";
-import { syncView } from "$lib/sync/view";
+import { safetyCopyQuestion, syncView } from "$lib/sync/view";
 import { errorDetails } from "$lib/utils/errorDetails";
 import { analysisAvailability } from "$lib/settings/analysisAvailability.svelte";
 import { lastBackup, loadLastBackup } from "./lastBackup.svelte";
 import { modelDownloads } from "./modelDownloads.svelte";
 import { updateStore } from "./updates.svelte";
+import { notice } from "./activity.svelte";
 
 export type { StatusNeed } from "$lib/settings/needs";
 
@@ -84,15 +90,38 @@ function createAppStatus() {
     }
   }
 
+  let askedSafetyCopy = "";
+
+  function showSync(status: SyncStatus | null) {
+    syncStatus = status;
+    const waiting = status?.safetyCopy;
+    const key = waiting ? `${waiting.devicePubHex}:${waiting.reason}` : "";
+    if (waiting && key !== askedSafetyCopy) {
+      notice.linked(safetyCopyQuestion(waiting).title, {
+        label: "Answer",
+        href: "/settings/devices#safety-copy",
+      });
+    }
+    askedSafetyCopy = key;
+  }
+
   async function refreshSync() {
-    syncStatus = await getSyncStatus().catch(() => null);
+    showSync(await getSyncStatus().catch(() => null));
+  }
+
+  async function offerDuplicateReview() {
+    const review = await listDuplicates().catch(() => null);
+    if (!review?.pending) return;
+    notice.linked("Possible duplicates after syncing", {
+      label: "Review",
+      href: "/settings/devices#duplicates",
+    });
   }
 
   async function listenForChanges() {
     await Promise.all([
-      listen<SyncStatus>("sync:status", event => {
-        syncStatus = event.payload;
-      }),
+      listen<SyncStatus>("sync:status", event => showSync(event.payload)),
+      listen("sync:first-merge", () => void offerDuplicateReview()),
       listen("sync:conflicts", () => void refreshConflicts()),
       listen("sync:applied", () => {
         void refreshConflicts();
@@ -112,6 +141,7 @@ function createAppStatus() {
       refreshSync(),
       loadLastBackup(),
       privacySettings.load(),
+      offerDuplicateReview(),
     ]);
   }
 

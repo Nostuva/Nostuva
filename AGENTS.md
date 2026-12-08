@@ -1,6 +1,6 @@
 ## What this is
 
-Nostuva (formerly Nokozu): a local-first personal memory app on Tauri 2 + SvelteKit + SQLite. Everything is a **Memory**; behaviour comes from **tags**, **search** and **system rules**, not content types. Offline is the default, search is the primary navigation, one database and one user, no cloud dependency. Targets: macOS, Linux, Windows, Android, iOS.
+Nostuva is a local-first personal memory app on Tauri 2 + SvelteKit + SQLite. Everything is a **Memory**; behaviour comes from **tags**, **search** and **system rules**, not content types. Offline is the default, search is the primary navigation, one database and one user, no cloud dependency. Targets: macOS, Linux, Windows, Android, iOS.
 
 ## Where to look
 

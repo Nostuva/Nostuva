@@ -76,20 +76,43 @@ pub async fn collect_garbage(
     Ok(report)
 }
 
+const OPEN_CONFLICT_PAYLOADS: &str = "SELECT v.resource_kind AS kind, p.payload AS payload
+     FROM sync_version_payloads p
+     JOIN sync_versions v ON v.version_id = p.version_id
+     WHERE p.version_id IN (
+             SELECT local_version_id FROM sync_conflicts WHERE status = 'open'
+             UNION
+             SELECT remote_version_id FROM sync_conflicts WHERE status = 'open')";
+
+/// The library paths of the files both sides of every open plain conflict name.
+pub(crate) async fn open_conflict_files(
+    conn: &mut sqlx::SqliteConnection,
+) -> Result<Vec<String>, sqlx::Error> {
+    let rows = sqlx::query(OPEN_CONFLICT_PAYLOADS)
+        .fetch_all(&mut *conn)
+        .await?;
+    let mut paths = Vec::new();
+    for row in rows {
+        let kind: String = row.get("kind");
+        let payload: Vec<u8> = row.get("payload");
+        for file in files_in(&kind, &payload).unwrap_or_default() {
+            if is_content_hash(&file.content_hash) {
+                paths.push(crate::storage_paths::attachment_relpath(
+                    &file.content_hash,
+                    &file.mime_type,
+                ));
+            }
+        }
+    }
+    Ok(paths)
+}
+
 async fn retained_by_open_conflicts(
     ctx: &SyncContext,
 ) -> Result<Option<HashSet<String>>, ProtocolError> {
-    let rows = sqlx::query(
-        "SELECT v.resource_kind AS kind, p.payload AS payload
-         FROM sync_version_payloads p
-         JOIN sync_versions v ON v.version_id = p.version_id
-         WHERE p.version_id IN (
-                 SELECT local_version_id FROM sync_conflicts WHERE status = 'open'
-                 UNION
-                 SELECT remote_version_id FROM sync_conflicts WHERE status = 'open')",
-    )
-    .fetch_all(&ctx.pool)
-    .await?;
+    let rows = sqlx::query(OPEN_CONFLICT_PAYLOADS)
+        .fetch_all(&ctx.pool)
+        .await?;
     let mut hashes = HashSet::new();
     for row in rows {
         let kind: String = row.get("kind");
@@ -103,27 +126,20 @@ async fn retained_by_open_conflicts(
 }
 
 fn file_hashes_in(kind: &str, payload: &[u8]) -> Option<Vec<String>> {
+    let files = files_in(kind, payload)?;
+    Some(files.into_iter().map(|file| file.content_hash).collect())
+}
+
+fn files_in(kind: &str, payload: &[u8]) -> Option<Vec<crate::aggregate::FileRecord>> {
     match kind {
-        "memory" => {
-            let aggregate = MemoryAggregateV1::decode(payload).ok()?;
-            Some(
-                aggregate
-                    .files
-                    .into_iter()
-                    .map(|file| file.content_hash)
-                    .collect(),
-            )
-        }
-        "space" => {
-            let descriptor = SpaceDescriptorV1::decode(payload).ok()?;
-            Some(
-                descriptor
-                    .image
-                    .into_iter()
-                    .map(|file| file.content_hash)
-                    .collect(),
-            )
-        }
+        "memory" => Some(MemoryAggregateV1::decode(payload).ok()?.files),
+        "space" => Some(
+            SpaceDescriptorV1::decode(payload)
+                .ok()?
+                .image
+                .into_iter()
+                .collect(),
+        ),
         _ => Some(Vec::new()),
     }
 }
@@ -153,17 +169,33 @@ async fn sweep_unreferenced_attachments(
             continue;
         }
         let relpaths = storage_paths(&mut tx, &doomed).await.map_err(local)?;
+        let relpaths = unheld(&mut tx, relpaths).await?;
         let hashes = content_hashes(&mut tx, &doomed).await?;
         delete_attachment_rows(&mut tx, &doomed)
             .await
             .map_err(local)?;
-        let released = unused_hashes(&mut tx, hashes).await?;
+        let unused = unused_hashes(&mut tx, hashes).await?;
+        let released = unheld(&mut tx, unused).await?;
         tx.commit().await?;
         report.attachment_rows_removed += doomed.len();
         report.attachment_files_removed += remove_library_files(&ctx.attachments, &relpaths);
         discard_image_caches(&ctx.attachments, released).await;
     }
     Ok(())
+}
+
+/// Drops what a safety copy holds: a relpath or a content hash, keyed by its file name.
+async fn unheld(
+    tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
+    names: Vec<String>,
+) -> Result<Vec<String>, ProtocolError> {
+    let mut kept = Vec::new();
+    for name in names {
+        if !crate::sync::snapshots::holds::path_is_held(&mut **tx, &name).await? {
+            kept.push(name);
+        }
+    }
+    Ok(kept)
 }
 
 async fn content_hashes(
@@ -292,7 +324,10 @@ async fn sweep_stray_files(
         let Some(hash) = hash_in_file_name(&path) else {
             continue;
         };
-        if known.contains(&hash) || retained.contains(&hash) || is_younger_than(&path, policy.grace)
+        if known.contains(&hash)
+            || retained.contains(&hash)
+            || is_younger_than(&path, policy.grace)
+            || crate::sync::snapshots::holds::is_held(&ctx.pool, &hash).await?
         {
             continue;
         }
@@ -310,7 +345,8 @@ fn hash_in_file_name(path: &Path) -> Option<String> {
     is_content_hash(hash).then(|| hash.to_string())
 }
 
-fn library_files(root: &Path) -> Vec<PathBuf> {
+/// The content-named files of the library, outside the vault and sync folders.
+pub(crate) fn library_files(root: &Path) -> Vec<PathBuf> {
     let mut files = Vec::new();
     let Ok(entries) = std::fs::read_dir(root) else {
         return files;

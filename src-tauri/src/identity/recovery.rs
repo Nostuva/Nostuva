@@ -16,13 +16,13 @@ pub enum RecoveryError {
 impl std::fmt::Display for RecoveryError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            RecoveryError::NoIdentity => f.write_str("This device has no identity to recover."),
+            RecoveryError::NoIdentity => f.write_str("This device has no account to recover."),
             RecoveryError::InvalidPhrase(reason) => f.write_str(reason),
             RecoveryError::WrongIdentity => {
-                f.write_str("That recovery phrase doesn't belong to this identity.")
+                f.write_str("That recovery phrase doesn't belong to this account.")
             }
             RecoveryError::DeviceKeyMismatch => f.write_str(
-                "That recovery phrase matches this identity, but it doesn't reproduce this device's key. Nothing was changed.",
+                "That recovery phrase matches this account, but it doesn't reproduce this device's key. Nothing was changed.",
             ),
             RecoveryError::Storage(reason) => write!(f, "Couldn't save the sync keys: {reason}"),
         }
@@ -70,13 +70,40 @@ pub async fn recover_sync_secrets(
         return Err(RecoveryError::WrongIdentity);
     }
 
-    let (device_signing, device_pub) = keys::derive_device_keypair(&raw_seed, stored.device_index);
-    if device_pub.as_bytes()[..] != stored.device_pub[..] {
-        return Err(RecoveryError::DeviceKeyMismatch);
-    }
+    let (master_signing, _) = keys::derive_master_keypair(&raw_seed);
+    let (seeded, _) = keys::derive_device_keypair(&raw_seed, stored.device_index);
+    let (paired, _) = keys::derive_paired_device_keypair(&master_signing, stored.device_index);
+    let device_signing = [seeded, paired]
+        .into_iter()
+        .find(|key| key.verifying_key().as_bytes()[..] == stored.device_pub[..])
+        .ok_or(RecoveryError::DeviceKeyMismatch)?;
 
     let sync_enc_key = keys::derive_sync_enc_key(&raw_seed);
-    keystore::store_device_secrets(pool, store, &device_signing.to_bytes(), &sync_enc_key)
+    keystore::store_device_secrets(
+        pool,
+        store,
+        &device_signing.to_bytes(),
+        &sync_enc_key,
+        Some(&master_signing.to_bytes()),
+    )
+    .await
+    .map_err(RecoveryError::Storage)
+}
+
+/// A device set up before the account key was kept asks for the phrase once before it adds a
+/// device. The phrase must reproduce the stored account public key; only the key is kept.
+pub async fn unlock_account_key(
+    pool: &SqlitePool,
+    store: &dyn SecretStore,
+    seed_phrase: &str,
+) -> Result<(), RecoveryError> {
+    let stored = load_identity(pool).await?;
+    let raw_seed = seed::mnemonic_to_seed(seed_phrase).map_err(RecoveryError::InvalidPhrase)?;
+    let (master_signing, master_pub) = keys::derive_master_keypair(&raw_seed);
+    if master_pub.as_bytes()[..] != stored.master_pub[..] {
+        return Err(RecoveryError::WrongIdentity);
+    }
+    keystore::store_master_signing_key(pool, store, &master_signing.to_bytes())
         .await
         .map_err(RecoveryError::Storage)
 }
@@ -371,5 +398,66 @@ mod tests {
                 SyncSecretsStatus::StoreUnavailable
             );
         });
+    }
+
+    async fn forget_account_key(pool: &SqlitePool) {
+        sqlx::query("UPDATE device_identity SET master_priv_enc = NULL")
+            .execute(pool)
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_device_set_up_before_the_update_is_asked_for_the_phrase_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let pool = migrated_pool(&dir).await;
+        let store = MemoryStore::default();
+        let created = create_identity(&pool, &store, PHRASE, "laptop").await.unwrap();
+        forget_account_key(&pool).await;
+        assert!(keystore::load_master_signing_key(&pool, &store)
+            .await
+            .unwrap()
+            .is_none());
+
+        assert_eq!(
+            unlock_account_key(&pool, &store, OTHER_PHRASE).await,
+            Err(RecoveryError::WrongIdentity)
+        );
+        assert!(keystore::load_master_signing_key(&pool, &store)
+            .await
+            .unwrap()
+            .is_none());
+
+        unlock_account_key(&pool, &store, PHRASE).await.unwrap();
+        let master = keystore::load_master_signing_key(&pool, &store)
+            .await
+            .unwrap()
+            .expect("the account key is kept after one phrase entry");
+        assert_eq!(hex::encode(master.verifying_key().to_bytes()), created.master_pub_hex);
+        assert_eq!(status(&pool, &store).await, SyncSecretsStatus::Ok);
+    }
+
+    #[tokio::test]
+    async fn the_phrase_recovers_a_paired_device_and_its_account_key() {
+        let dir = tempfile::tempdir().unwrap();
+        let pool = migrated_pool(&dir).await;
+        let store = MemoryStore::default();
+        let raw_seed = seed::mnemonic_to_seed(PHRASE).unwrap();
+        let account = crate::identity::AccountKeys {
+            master: keys::derive_master_keypair(&raw_seed).0,
+            x25519_pub: *keys::derive_x25519_keypair(&raw_seed).1.as_bytes(),
+            sync_enc_key: keys::derive_sync_enc_key(&raw_seed),
+        };
+        crate::identity::create_paired_identity(&pool, &store, &account, 42, "phone")
+            .await
+            .unwrap();
+        store.delete(WRAPPING_KEY).unwrap();
+        assert_eq!(status(&pool, &store).await, SyncSecretsStatus::NeedsSeed);
+        recover_sync_secrets(&pool, &store, PHRASE).await.unwrap();
+        assert_eq!(status(&pool, &store).await, SyncSecretsStatus::Ok);
+        assert!(keystore::load_master_signing_key(&pool, &store)
+            .await
+            .unwrap()
+            .is_some());
     }
 }

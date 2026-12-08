@@ -91,6 +91,18 @@ impl TransportHost {
         ))
     }
 
+    pub fn address(&self) -> Option<iroh::EndpointAddr> {
+        let current = self.current.lock().unwrap_or_else(|p| p.into_inner());
+        current.as_ref().map(|transport| transport.address())
+    }
+
+    pub fn pin_peer_at(&self, peer: EndpointId, addresses: Vec<std::net::SocketAddr>) {
+        let current = self.current.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some(transport) = current.as_ref() {
+            transport.pin_peers_at([(peer, addresses)]);
+        }
+    }
+
     pub fn unpin_peer(&self, peer: &EndpointId) {
         let current = self.current.lock().unwrap_or_else(|p| p.into_inner());
         if let Some(transport) = current.as_ref() {

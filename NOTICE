@@ -1,16 +1,22 @@
 Nostuva
 Copyright 2026 Yoltic Cruz Tello
 
-The source code in this repository is licensed under the Functional Source
-License, Version 1.1, ALv2 Future License (FSL-1.1-ALv2), in the LICENSE file,
-except for the reserved material and the third-party material listed below.
+The source code in this repository is licensed under the Mozilla Public
+License, Version 2.0 (MPL-2.0), in the LICENSE file, except for the reserved
+material and the third-party material listed below:
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+Releases published before the change to MPL-2.0 (v2026.12.4 and earlier)
+remain available under the licence they were published with.
 
 
 RESERVED MATERIAL
 
 The following are reserved by Yoltic Cruz Tello. They are not licensed under
-FSL-1.1-ALv2, and they do not become available under the Apache License,
-Version 2.0, when the Software does:
+MPL-2.0 or any other licence in this repository:
 
 - The name "Nostuva" and any other names, trademarks and logos that identify
   the app or its maker.
@@ -23,14 +29,14 @@ Version 2.0, when the Software does:
   static/spaces/scenes/ and src/lib/assets/backgrounds/.
 
 The code that loads, renders and animates these assets is licensed under
-FSL-1.1-ALv2 like the rest of the source code. A fork or derivative must
+MPL-2.0 like the rest of the source code. A fork or derivative must
 replace the reserved material with its own.
 
 
 THIRD-PARTY MATERIAL
 
 The following are included in this repository or in app builds under their
-own licences. Those licences govern them, not FSL-1.1-ALv2.
+own licences. Those licences govern them, not MPL-2.0.
 
 Fonts (static/fonts/), SIL Open Font License, Version 1.1. The licence texts
 are in static/fonts/OFL-*.txt and static/fonts/scene-faces-LICENSE.txt.

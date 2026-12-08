@@ -3,7 +3,7 @@ name = "nostuva"
 version = "0.1.0"
 description = "Nostuva"
 authors = ["Yoltic Cruz Tello <contact@nostuva.com>"]
-license = "FSL-1.1-ALv2"
+license = "MPL-2.0"
 homepage = "https://nostuva.com"
 repository = "https://github.com/Nostuva/Nostuva"
 edition = "2021"
@@ -33,7 +33,7 @@ tauri-plugin-fs = "2.7.1"
 tauri-plugin-dialog = "2.8.3"
 tauri-plugin-store = "2.5.0"
 sha2 = "0.11"
-hex = "0.4"
+hex = { version = "0.4", features = ["serde"] }
 image = "0.25"
 kamadak-exif = "0.6"
 webp = { version = "0.3", default-features = false }
@@ -76,6 +76,7 @@ chrono = { version = "0.4", features = ["serde"] }
 chrono-tz = "0.10"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 tempfile = "3"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"
@@ -103,9 +104,14 @@ webpki-root-certs = "1"
 tauri-plugin-updater = "2.14.0"
 tauri-plugin-process = "2.4.0"
 tauri-plugin-single-instance = "2.5.5"
+# Copying a secret marks it as excluded from clipboard history, which the Tauri plugin can't.
+arboard = { version = "3.6.1", default-features = false }
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 keyring = "4"
+
+[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+tauri-plugin-barcode-scanner = "2.5.3"
 
 # Native audio capture (cpal + Opus via CMake) is desktop-only.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
@@ -124,7 +130,7 @@ keyring-core = "1"
 objc2 = { version = "0.6", features = ["exception"] }
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["CFData", "CFCGTypes"] }
 objc2-core-graphics = { version = "0.3", default-features = false, features = ["CGColorSpace", "CGDataProvider", "CGImage"] }
-objc2-foundation = { version = "0.3", default-features = false, features = ["NSArray", "NSDictionary", "NSError", "NSObject", "NSRange", "NSString"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["NSArray", "NSDate", "NSDictionary", "NSError", "NSObject", "NSRange", "NSString", "NSValue"] }
 objc2-vision = { version = "0.3", default-features = false, features = ["std", "alloc", "objc2-core-foundation", "objc2-core-graphics", "VNObservation", "VNRecognizeTextRequest", "VNRequest", "VNRequestHandler", "VNTypes"] }
 
 [target.'cfg(not(target_os = "android"))'.dev-dependencies]

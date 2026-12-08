@@ -6,11 +6,18 @@ pub struct MigrationSpec {
     pub sql: &'static str,
 }
 
-pub const REGISTRY: &[MigrationSpec] = &[MigrationSpec {
-    version: 1,
-    description: "schema",
-    sql: include_str!("../migrations/001_schema.sql"),
-}];
+pub const REGISTRY: &[MigrationSpec] = &[
+    MigrationSpec {
+        version: 1,
+        description: "schema",
+        sql: include_str!("../migrations/001_schema.sql"),
+    },
+    MigrationSpec {
+        version: 2,
+        description: "sync setup",
+        sql: include_str!("../migrations/002_sync_setup.sql"),
+    },
+];
 
 pub const LATEST_VERSION: i64 = REGISTRY[REGISTRY.len() - 1].version;
 pub const OLDEST_VERSION: i64 = REGISTRY[0].version;

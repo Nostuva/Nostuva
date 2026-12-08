@@ -31,6 +31,28 @@ pub struct SyncProgress {
     pub total: u32,
 }
 
+/// A device whose handshake failed because it belongs to another account.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RejectedPeer {
+    pub endpoint: String,
+    pub account_mismatch: bool,
+    pub at: i64,
+}
+
+/// The first sync with a device waits because no safety copy could be taken.
+/// `reason` is "no_room" or "failed".
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SafetyCopyQuestion {
+    pub device_pub_hex: String,
+    pub device_name: String,
+    pub reason: String,
+    pub needed_bytes: Option<u64>,
+    pub available_bytes: Option<u64>,
+    pub detail: Option<String>,
+}
+
 /// Serializable sync status exposed to the frontend.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -47,6 +69,8 @@ pub struct SyncStatusResponse {
     pub roster_revision: u64,
     pub has_known_peers: bool,
     pub error: Option<String>,
+    pub rejected_peer: Option<RejectedPeer>,
+    pub safety_copy: Option<SafetyCopyQuestion>,
 }
 
 impl Default for SyncStatusResponse {
@@ -62,6 +86,8 @@ impl Default for SyncStatusResponse {
             roster_revision: 0,
             has_known_peers: false,
             error: None,
+            rejected_peer: None,
+            safety_copy: None,
         }
     }
 }

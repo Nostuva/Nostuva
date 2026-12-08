@@ -10,6 +10,8 @@ export interface MediaMetadata {
   sound: string | null;
   embedded: boolean;
   removal_reason: string | null;
+  /** A safety copy still keeps the original: when it was taken, when it expires. */
+  held_by_copy?: { from: number; until: number } | null;
 }
 
 export function attachmentMediaDetails(
@@ -29,8 +31,13 @@ export function sessionMediaDetails(
 export function removeAttachmentMetadata(
   memoryId: string,
   attachmentId: string,
+  alsoFromSafetyCopies = false,
 ): Promise<boolean> {
-  return invoke("remove_attachment_metadata", { memoryId, attachmentId });
+  return invoke("remove_attachment_metadata", {
+    memoryId,
+    attachmentId,
+    alsoFromSafetyCopies,
+  });
 }
 
 export function shareAttachment(attachmentId: string): Promise<void> {

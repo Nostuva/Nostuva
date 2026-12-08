@@ -276,7 +276,8 @@ async fn metadata_removal_syncs_clean_content_and_keeps_the_memory_date() {
         &imported.attachment_id,
         &hash,
         &cleaned,
-        mime
+        mime,
+        false
     )
     .await
     .unwrap());

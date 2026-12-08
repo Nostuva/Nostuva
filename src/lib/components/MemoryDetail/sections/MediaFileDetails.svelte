@@ -8,6 +8,7 @@
   import { chevronDown, trash } from "$icons";
   import { notice } from "$runes";
   import { errorDetails } from "$lib/utils/errorDetails";
+  import { formatDate } from "$lib/utils/formatDate";
   import FactRow from "./FactRow.svelte";
 
   let {
@@ -23,6 +24,7 @@
   let error = $state("");
   let working = $state(false);
   let confirming = $state(false);
+  let alsoFromCopies = $state(false);
   let cancelButton = $state<HTMLButtonElement>();
   let removeButton = $state<HTMLButtonElement>();
   let foldButton = $state<HTMLButtonElement>();
@@ -66,6 +68,7 @@
 
   async function confirm() {
     confirming = true;
+    alsoFromCopies = false;
     error = "";
     await tick();
     cancelButton?.focus();
@@ -83,7 +86,11 @@
     working = true;
     error = "";
     try {
-      const changed = await store.files.removeMetadata(memoryId, attachmentId);
+      const changed = await store.files.removeMetadata(
+        memoryId,
+        attachmentId,
+        alsoFromCopies,
+      );
       confirming = false;
       if (changed) {
         await Promise.all([
@@ -148,6 +155,26 @@
             stored {kind}. This can't be undone, and your other devices get the
             cleaned file. The memory keeps its date.
           </p>
+          {#if metadata.held_by_copy}
+            {@const held = metadata.held_by_copy}
+            <p class="mt-2">
+              A safety copy from {formatDate(held.from, { year: "always" })} still
+              has the original{metadata.place ? " with its location" : ""} until
+              {formatDate(held.until, { year: "always" })}.
+            </p>
+            <label class="mt-2 flex items-start gap-2">
+              <input
+                type="checkbox"
+                class="mt-1"
+                bind:checked={alsoFromCopies}
+                disabled={working}
+              />
+              <span
+                >Remove it from safety copies too. Restoring that copy then
+                brings this {kind} back without its original.</span
+              >
+            </label>
+          {/if}
           <div class="mt-2.5 flex flex-wrap justify-end gap-2">
             <button
               type="button"

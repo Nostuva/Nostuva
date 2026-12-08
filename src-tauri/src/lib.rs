@@ -200,6 +200,8 @@ pub fn run() {
 
     #[cfg(target_os = "android")]
     let builder = builder.plugin(commands::document_files::export_picker_plugin());
+    #[cfg(mobile)]
+    let builder = builder.plugin(tauri_plugin_barcode_scanner::init());
     let app = builder
         .plugin(navigation::plugin())
         .plugin(diagnostics::plugin())
@@ -248,6 +250,7 @@ pub fn run() {
                 log::error!("Database pool initialization failed: {}", error);
             }
             if let Ok(pool) = &pool {
+                tauri::async_runtime::block_on(sync::versions::floor::load(pool));
                 tauri::async_runtime::block_on(counters::convert_on_start(pool));
             }
             app.manage(db::DbState::from_startup_result(pool));
@@ -383,9 +386,6 @@ pub fn run() {
             commands::backup::cancel_export,
             commands::backup::import_archive,
             commands::backup::has_pending_restore,
-            commands::first_sync_backup::get_first_sync_backup_status,
-            commands::first_sync_backup::create_first_sync_backup,
-            commands::first_sync_backup::verify_first_sync_backup,
             commands::attachments::attachments_open,
             commands::attachments::attachments_reveal,
             commands::attachments::attachments_copy_image,
@@ -558,6 +558,25 @@ pub fn run() {
             commands::network::release_transfer,
             commands::sync::get_removed_devices,
             commands::sync::allow_removed_device,
+            commands::sync::phrase_join_pending,
+            commands::sync::get_inviting_device,
+            commands::sync::finish_phrase_join,
+            commands::sync::list_sync_snapshots,
+            commands::sync::delete_sync_snapshots,
+            commands::sync::restore_sync_snapshot,
+            commands::sync::sync_without_safety_copy,
+            commands::sync::forget_unpaired_identity,
+            commands::sync::list_duplicates,
+            commands::sync::merge_duplicate_memories,
+            commands::sync::merge_duplicate_spaces,
+            commands::sync::finish_duplicate_review,
+            commands::pairing::has_account_key,
+            commands::pairing::unlock_account_key,
+            commands::pairing::create_pairing_invite,
+            commands::pairing::cancel_pairing_invite,
+            commands::pairing::answer_pairing_request,
+            commands::pairing::join_with_pairing_code,
+            commands::clipboard::copy_sensitive,
             // Audio recording commands
             #[cfg(voice_recording)]
             audio::commands::list_audio_input_devices,
@@ -642,6 +661,43 @@ mod updater_configuration_tests {
             }),
         );
         assert!(updater_enabled(&config));
+    }
+
+    fn remote_release(version: &str) -> tauri_plugin_updater::RemoteRelease {
+        let url = format!("https://github.com/nostuva/nostuva/releases/download/v{version}/nostuva_{version}_amd64.AppImage");
+        serde_json::from_value(json!({
+            "version": version,
+            "platforms": {"linux-x86_64": {"url": url, "signature": "signature"}}
+        }))
+        .expect("a latest.json release")
+    }
+
+    #[test]
+    fn the_updater_offers_each_dated_release_over_the_one_before() {
+        let releases = [
+            "2026.12.4",
+            "2026.12.701",
+            "2026.12.702",
+            "2026.12.1501",
+            "2026.12.3199",
+            "2027.1.101",
+            "2027.11.3099",
+            "2027.12.101",
+        ];
+        for pair in releases.windows(2) {
+            let (older, newer) = (remote_release(pair[0]).version, remote_release(pair[1]).version);
+            assert!(newer > older, "{newer} must update {older}");
+            assert!(!(older > newer), "{older} must not update {newer}");
+        }
+    }
+
+    #[test]
+    fn tauri_reads_the_explicit_android_version_code() {
+        let text = include_str!("../tauri.conf.json");
+        let config: tauri::Config = serde_json::from_str(text).expect("tauri.conf.json");
+        let raw: serde_json::Value = serde_json::from_str(text).expect("tauri.conf.json");
+        let written = raw["bundle"]["android"]["versionCode"].as_u64().expect("an explicit versionCode");
+        assert_eq!(config.bundle.android.version_code.map(u64::from), Some(written));
     }
 
     #[test]

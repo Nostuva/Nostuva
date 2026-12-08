@@ -11,6 +11,7 @@ Migrations are append-only. Migration 1 is the baseline: every release opens a l
 | Migration | File | Content |
 |---|---|---|
 | 1 | `001_schema.sql` | All current tables, indexes, FTS and views; spelling, derived-text, change-capture and immutable-version triggers; PDF layers, dashboard visibility, link jobs and text, automatic membership and backdrops, private receive fences and the library clock; system-tag and clock seeds. |
+| 2 | `002_sync_setup.sql` | `device_identity.master_priv_enc` (the sealed account signing key); `sync_snapshots`, `sync_snapshot_files` and `sync_device_merges` (seeded with every device already in `account_devices` as `before_update`). |
 
 A schema change is a new numbered file in `src-tauri/migrations/` with its `MigrationSpec` appended to `REGISTRY`, and a row in the table above. It alters the existing tables and moves their rows forward; it never drops and re-creates a table that holds data. The SQL plugin, backup restore and test helpers all use the same registry. Restore accepts a backup from version 1 up to the app's, migrates it, and refuses a newer one with a message to update the app; the checksum of every migration the backup has applied must match.
 
@@ -52,7 +53,7 @@ Every table and view of the schema has one row below; keep the rows and counts i
 | `todo_reset_events` | table | 10 | Child of `memories`; references `schedule_occurrences`. |
 | `voice_meta` | table | 12 | Child of `memories` (voice notes). `transcript` and `transcript_status` are existing data and travel with the row (contract: copied, no transcription feature). |
 
-### Local-only (45)
+### Local-only (47)
 
 | Name | Kind | Col
 
@@ -71,9 +72,12 @@ Every table and view of the schema has one row below; keep the rows and counts i
 | `automatic_space_query_queue` | table | 2 | Spaces requiring a full local recompute; never synced or backed up. |
 | `effective_space_memories` | view | 4 | Computed matches plus hand additions minus hand removals; only a read projection. |
 | `app_meta` | table | 2 | Settings key/value. API keys are stripped from `enrichment_settings` on export. |
-| `device_identity` | table | 12 | This device's keys and certificate. Never synced, never in backups (scrubbed on export). |
+| `device_identity` | table | 13 | This device's keys and certificate, and since migration 2 the account signing key sealed like the device key. Never synced, never in backups (scrubbed on export). |
 | `enrichment_jobs` | table | 9 | Local enrichment queue. |
-| `first_sync_backup` | table | 6 | The durable first-sync-backup marker: archive path, SHA-256, size, schema version and validation time, one row. `sync/first_backup/` writes it only after the archive is read back, decrypted and restored into an isolated folder. Exports scrub it and every import clears it, so a restored library must back up again. Flow: `docs/agents/flows.md` section 7. |
+| `first_sync_backup` | table | 6 | Unused: the marker of the earlier mandatory backup before a first sync. Nothing reads or writes it; exports still scrub it. Safety copies replaced it (`docs/agents/flows.md` section 7). |
+| `sync_snapshots` | table | 6 | Safety copies taken before a first pull: id, device, folder under `sync-snapshots/`, database size, time. Device state, scrubbed on export. |
+| `sync_snapshot_files` | table | 3 | Files a safety copy names, held in `attachments/` until it expires or is deleted: copy id, key (content hash or sealed object id), relpath. Device state, scrubbed on export. |
+| `sync_device_merges` | table | 4 | Devices this one has merged with: how the safety copy went, when the first complete pull finished, and the duplicate review state. Device state, scrubbed on export. |
 | `held_attachments` | table | 2 | Local only. A file a protected space sealed while a plain memory still shows the same content-addressed file: one row per attachment id and opaque vault space that holds it, so several vaults can hold the same bytes (a vault that protected or moved in a memory showing the file adds its own row after sealing its own copy). The file reads as locked everywhere while any row exists and opens from whichever holding vault is unlocked and still holds the hash; the rows go when the plain memory does, or when the last holding vault lets go and the file is back in the library (see "Held files"). |
 | `link_capture_jobs` | table | 12 | Device-local ordinary-link fetch/capture generations, states and retry data. Never enqueued by sync receive; scrubbed from backups. |
 | `link_creation_receipts` | table | 5 | Device-local Android-share idempotency receipts; scrubbed from backups. |
@@ -185,6 +189,7 @@ Files: sealed objects live in `attachments/vault/objects/<2 hex>/<object id>`, w
 
 - Not secure erasure. Deleted pages on an SSD may be remapped by wear levelling and old blocks can survive; file system snapshots (APFS local snapshots, btrfs/ZFS, Time Machine, Android backups), cloud sync of the data folder and user-made copies keep old plaintext. The byte search covers the live files of the app data and cache folders, not the physical medium.
 - `config/restore-previous/` (kept by a backup restore) and earlier export archives are outside the active files and may hold old plaintext.
+- `sync-snapshots/` (safety copies taken before syncing with a new device, kept 30 days) holds the database as it was, and the plain files it names stay in `attachments/` while it is listed (`sync_snapshot_files`), even after the library deletes or protects them. A space protected after a copy stays readable in that copy, and its plain files stay on disk, until the copy expires. The protect form offers to delete the copies, which also removes those files. Likewise, Remove metadata leaves a held original (with its location) in `attachments/` until the copy expires, says so, and offers to remove it from the copies too; a copy restored after that has the memory without its original.
 - A file shared with an unprotected memory stays in plaintext for that memory, and so does its `attachments` row and opened copy. Links from an unprotected memory into a protected one are deleted (they would name the protected memory).
 - Process kill is tested; power loss mid-protect relies on SQLite's journaling and fsync of the staged files, and was not tested.
 - `recordings/` (in-progress voice capture) and OS thumbnail or preview caches are not cleaned.

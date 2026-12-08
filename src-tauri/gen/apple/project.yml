@@ -60,8 +60,8 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        CFBundleShortVersionString: 2026.12.4
-        CFBundleVersion: "2026.12.4"
+        CFBundleShortVersionString: 2026.12.801
+        CFBundleVersion: "2026.12.801"
     entitlements:
       path: nostuva_iOS/nostuva_iOS.entitlements
     scheme:

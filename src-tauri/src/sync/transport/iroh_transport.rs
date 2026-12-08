@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+use std::net::SocketAddr;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -30,6 +32,7 @@ const COOLDOWN_REFUSED: Duration = Duration::from_secs(60);
 const COOLDOWN_TRANSIENT: Duration = Duration::from_secs(10);
 const CLOSE_REPLACED: u32 = 0x4002;
 const CLOSE_SHUTDOWN: u32 = 0x4000;
+const MAX_ADDRESSES_PER_PEER: usize = 4;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DiscoveryMode {
@@ -41,6 +44,9 @@ pub enum DiscoveryMode {
 pub struct TransportOptions {
     pub discovery: DiscoveryMode,
     pub direct_paths: bool,
+    /// The UDP port to listen on, so the addresses other devices remember for this one stay
+    /// valid across restarts. Falls back to any free port when it is taken.
+    pub port: Option<u16>,
 }
 
 #[cfg(test)]
@@ -49,6 +55,7 @@ impl TransportOptions {
         Self {
             discovery: DiscoveryMode::Disabled,
             direct_paths: true,
+            port: None,
         }
     }
 }
@@ -58,6 +65,7 @@ impl Default for TransportOptions {
         Self {
             discovery: DiscoveryMode::Mdns,
             direct_paths: true,
+            port: None,
         }
     }
 }
@@ -75,6 +83,11 @@ pub enum TransportEvent {
         endpoint_id: EndpointId,
         account_mismatch: bool,
         reason: String,
+    },
+    /// Direct addresses a connected peer was reached at, newest first.
+    Addresses {
+        endpoint_id: EndpointId,
+        addresses: Vec<SocketAddr>,
     },
 }
 
@@ -110,6 +123,7 @@ struct Shared {
     events: mpsc::Sender<TransportEvent>,
     handshakes: Semaphore,
     next_session: AtomicU64,
+    addresses: Mutex<HashMap<EndpointId, Vec<SocketAddr>>>,
 }
 
 pub struct IrohTransport {
@@ -149,10 +163,53 @@ impl Shared {
     }
 
     fn address_of(&self, peer: EndpointId) -> EndpointAddr {
+        let direct = self
+            .addresses
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(&peer)
+            .cloned()
+            .unwrap_or_default();
+        let address = direct
+            .into_iter()
+            .fold(EndpointAddr::new(peer), EndpointAddr::with_ip_addr);
         self.relay_urls
             .iter()
             .cloned()
-            .fold(EndpointAddr::new(peer), EndpointAddr::with_relay_url)
+            .fold(address, EndpointAddr::with_relay_url)
+    }
+
+    /// Remembers where `peer` was reached; true when the list changed.
+    fn learn_addresses(&self, peer: EndpointId, seen: &[SocketAddr]) -> bool {
+        if seen.is_empty() {
+            return false;
+        }
+        let mut book = self.addresses.lock().unwrap_or_else(|p| p.into_inner());
+        let known = book.entry(peer).or_default();
+        let merged = merge_addresses(seen, known);
+        if &merged == known {
+            return false;
+        }
+        *known = merged;
+        true
+    }
+
+    async fn report_addresses(&self, peer: EndpointId, connection: &Connection) {
+        let seen = crate::sync::pairing::seen_addresses(connection);
+        if self.learn_addresses(peer, &seen) {
+            let addresses = self
+                .addresses
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .get(&peer)
+                .cloned()
+                .unwrap_or_default();
+            self.emit(TransportEvent::Addresses {
+                endpoint_id: peer,
+                addresses,
+            })
+            .await;
+        }
     }
 
     async fn admit(self: &Arc<Self>, authenticated: AuthenticatedConnection) {
@@ -164,6 +221,7 @@ impl Shared {
         }
         self.book.pin(peer);
         self.emit(TransportEvent::Connected(authenticated)).await;
+        self.report_addresses(peer, &connection).await;
         tokio::spawn(report_path_changes(
             Arc::clone(self),
             peer,
@@ -218,6 +276,11 @@ impl Shared {
             }
         };
         let peer = connection.remote_id();
+        if connection.alpn() == crate::sync::pairing::ALPN {
+            drop(permit);
+            crate::sync::pairing::serve(connection, &crate::sync::pairing::INVITES).await;
+            return;
+        }
         if self.book.is_cooling_down(&peer, Instant::now()) {
             log::debug!("Sync: refusing {} while cooling down", peer.fmt_short());
             connection.close(CLOSE_COOLING_DOWN.into(), b"try again later");
@@ -243,6 +306,7 @@ async fn report_path_changes(shared: Arc<Shared>, peer: EndpointId, connection: 
         if last_reported == Some(kind) {
             continue;
         }
+        shared.report_addresses(peer, &connection).await;
         last_reported = Some(kind);
         log::info!("Sync peer {} is reached {kind:?}", peer.fmt_short());
         shared
@@ -327,10 +391,47 @@ async fn discovery_loop(
     }
 }
 
+/// Newest first, without repeats, at most [`MAX_ADDRESSES_PER_PEER`].
+pub fn merge_addresses(newest: &[SocketAddr], known: &[SocketAddr]) -> Vec<SocketAddr> {
+    let mut merged: Vec<SocketAddr> = Vec::new();
+    for address in newest.iter().chain(known) {
+        if !merged.contains(address) {
+            merged.push(*address);
+        }
+    }
+    merged.truncate(MAX_ADDRESSES_PER_PEER);
+    merged
+}
+
 async fn bind_endpoint(
     config: &TransportConfig,
     secret_key: SecretKey,
-    direct_paths: bool,
+    options: &TransportOptions,
+    alpns: Vec<Vec<u8>>,
+) -> Result<Endpoint, TransportError> {
+    if let Some(port) = options.port.filter(|port| *port != 0) {
+        // A just-closed endpoint can hold the port for a moment, so try twice.
+        for attempt in 0..2 {
+            match bind_endpoint_at(config, secret_key.clone(), options, alpns.clone(), Some(port))
+                .await
+            {
+                Ok(endpoint) => return Ok(endpoint),
+                Err(error) if attempt == 1 => {
+                    log::info!("Sync port {port} is taken, using another: {error}")
+                }
+                Err(_) => tokio::time::sleep(Duration::from_millis(500)).await,
+            }
+        }
+    }
+    bind_endpoint_at(config, secret_key, options, alpns, None).await
+}
+
+async fn bind_endpoint_at(
+    config: &TransportConfig,
+    secret_key: SecretKey,
+    options: &TransportOptions,
+    alpns: Vec<Vec<u8>>,
+    port: Option<u16>,
 ) -> Result<Endpoint, TransportError> {
     let relay_mode = config
         .relay
@@ -339,9 +440,13 @@ async fn bind_endpoint(
     let mut builder = Endpoint::builder(presets::Minimal)
         .relay_mode(relay_mode)
         .secret_key(secret_key)
-        .alpns(vec![ALPN.to_vec()]);
-    if !direct_paths {
+        .alpns(alpns);
+    if !options.direct_paths {
         builder = builder.clear_ip_transports();
+    } else if let Some(port) = port {
+        builder = builder
+            .bind_addr(SocketAddr::from((std::net::Ipv4Addr::UNSPECIFIED, port)))
+            .map_err(|e| TransportError::Bind(e.to_string()))?;
     }
     #[cfg(test)]
     let builder = trust_test_relay_ca(builder);
@@ -349,6 +454,21 @@ async fn bind_endpoint(
         .await
         .map_err(|_| TransportError::Bind("binding the endpoint timed out".to_string()))?
         .map_err(|e| TransportError::Bind(e.to_string()))
+}
+
+/// A short-lived endpoint for a device that is not in an account yet: it dials one pairing
+/// code with the device's own sync key, on the device's sync port.
+pub async fn bind_pairing_endpoint(
+    config: &TransportConfig,
+    secret_key: SecretKey,
+    port: Option<u16>,
+) -> Result<Endpoint, TransportError> {
+    let options = TransportOptions {
+        discovery: DiscoveryMode::Disabled,
+        direct_paths: true,
+        port,
+    };
+    bind_endpoint(config, secret_key, &options, Vec::new()).await
 }
 
 #[cfg(test)]
@@ -371,15 +491,22 @@ impl IrohTransport {
         secret_key: SecretKey,
         credentials: SyncCredentials,
         limits: HandshakeLimits,
+        port: Option<u16>,
     ) -> Result<(Self, mpsc::Receiver<TransportEvent>), TransportError> {
-        Self::start_with(
-            config,
-            secret_key,
-            credentials,
-            limits,
-            TransportOptions::default(),
-        )
-        .await
+        let options = TransportOptions {
+            port,
+            ..TransportOptions::default()
+        };
+        Self::start_with(config, secret_key, credentials, limits, options).await
+    }
+
+    pub fn bound_port(&self) -> Option<u16> {
+        self.shared
+            .endpoint
+            .bound_sockets()
+            .iter()
+            .find(|socket| socket.is_ipv4())
+            .map(|socket| socket.port())
     }
 
     pub async fn start_with(
@@ -401,7 +528,8 @@ impl IrohTransport {
             .relay
             .relay_urls()
             .map_err(|e| TransportError::Config(e.to_string()))?;
-        let endpoint = bind_endpoint(config, secret_key, options.direct_paths).await?;
+        let alpns = vec![ALPN.to_vec(), crate::sync::pairing::ALPN.to_vec()];
+        let endpoint = bind_endpoint(config, secret_key, &options, alpns).await?;
         let (events_tx, events_rx) = mpsc::channel(EVENT_BUFFER);
         let (shutdown_tx, shutdown_rx) = watch::channel(false);
         let shared = Arc::new(Shared {
@@ -413,6 +541,7 @@ impl IrohTransport {
             events: events_tx,
             handshakes: Semaphore::new(MAX_CONCURRENT_HANDSHAKES),
             next_session: AtomicU64::new(1),
+            addresses: Mutex::new(HashMap::new()),
         });
         let mut tasks = vec![
             tokio::spawn(accept_loop(Arc::clone(&shared), shutdown_rx.clone())),
@@ -454,12 +583,23 @@ impl IrohTransport {
         self.shared.endpoint.id()
     }
 
+    #[cfg(any(test, feature = "sync-probe"))]
     pub fn pin_peers(&self, peers: impl IntoIterator<Item = EndpointId>) {
+        self.pin_peers_at(peers.into_iter().map(|peer| (peer, Vec::new())));
+    }
+
+    /// Pins peers with the direct addresses this device last reached them at.
+    pub fn pin_peers_at(&self, peers: impl IntoIterator<Item = (EndpointId, Vec<SocketAddr>)>) {
         let own = self.shared.endpoint.id();
-        for peer in peers.into_iter().filter(|peer| *peer != own) {
+        for (peer, addresses) in peers.into_iter().filter(|(peer, _)| *peer != own) {
+            self.shared.learn_addresses(peer, &addresses);
             self.shared.book.pin(peer);
         }
         dial_known_peers(&self.shared);
+    }
+
+    pub fn address(&self) -> EndpointAddr {
+        self.shared.endpoint.addr()
     }
 
     pub fn unpin_peer(&self, peer: &EndpointId) {
@@ -808,5 +948,156 @@ mod tests {
         let a = device(7, 0).endpoint_key.public();
         let b = device(7, 1).endpoint_key.public();
         assert_ne!(should_dial(a, b), should_dial(b, a));
+    }
+
+    #[derive(Default)]
+    struct ApprovingHost {
+        checks: std::sync::Mutex<Vec<String>>,
+    }
+
+    #[async_trait::async_trait]
+    impl crate::sync::pairing::InviterHost for ApprovingHost {
+        async fn approve(&self, _request: &crate::sync::pairing::JoinRequest, check: &str) -> bool {
+            self.checks.lock().unwrap().push(check.to_string());
+            true
+        }
+
+        async fn welcome(
+            &self,
+            _joiner: EndpointId,
+            seen_at: Vec<SocketAddr>,
+            _request: &crate::sync::pairing::JoinRequest,
+        ) -> Result<crate::sync::pairing::Welcome, String> {
+            assert!(!seen_at.is_empty(), "the new device's address is seen");
+            let master = ed25519_dalek::SigningKey::from_bytes(&[5; 32]);
+            Ok(crate::sync::pairing::Welcome {
+                master_secret: master.to_bytes(),
+                master_pub: master.verifying_key().to_bytes(),
+                x25519_pub: [6; 32],
+                sync_enc_key: [7; 32],
+                device_index: 9,
+                inviter_name: "Laptop".to_string(),
+                inviter_platform: "linux".to_string(),
+                relay_url: None,
+            })
+        }
+
+        fn finished(
+            &self,
+            _request: &crate::sync::pairing::JoinRequest,
+            outcome: Result<(), crate::sync::pairing::Refusal>,
+        ) {
+            assert_eq!(outcome, Ok(()));
+        }
+    }
+
+    #[tokio::test]
+    async fn a_new_device_pairs_through_the_running_sync_endpoint() {
+        use crate::sync::pairing::{code::PairingCode, join, EXPORTED_CHECKS, INVITES};
+        let (inviter, _events) = start_isolated(device(7, 0)).await;
+        let mut shown = Vec::new();
+        for _ in 0..2 {
+            let host = Arc::new(ApprovingHost::default());
+            let invite = INVITES.open(host.clone(), Instant::now());
+            let code = PairingCode {
+                endpoint_id: inviter.endpoint_id(),
+                relay_url: None,
+                addrs: loopback_address(&inviter).ip_addrs().copied().collect(),
+                invite_id: invite.id,
+                secret: *invite.secret,
+            };
+            let joiner =
+                bind_pairing_endpoint(&TransportConfig::default(), SecretKey::generate(), None)
+                    .await
+                    .unwrap();
+            let mut joiner_check = String::new();
+            let joined = join(
+                &joiner,
+                &PairingCode::decode(&code.encode()).unwrap(),
+                "Pixel",
+                "android",
+                |check| joiner_check = check.to_string(),
+            )
+            .await
+            .unwrap();
+            assert_eq!(joined.welcome.device_index, 9);
+            joined.confirm().await;
+            joiner.close().await;
+            assert_eq!(joiner_check.len(), 4);
+            assert_eq!(
+                *host.checks.lock().unwrap(),
+                [joiner_check.clone()],
+                "both devices show the same digits"
+            );
+            let exported = EXPORTED_CHECKS.lock().unwrap().remove(&invite.id).unwrap();
+            assert_eq!(exported.len(), 2, "each device derives its own check");
+            assert_eq!(exported[0], exported[1]);
+            shown.push(exported[0]);
+        }
+        inviter.shutdown().await;
+        assert_ne!(shown[0], shown[1], "another connection exports other bytes");
+    }
+
+    #[tokio::test]
+    async fn a_pairing_connection_that_sends_no_request_is_closed() {
+        let (inviter, _events) = start_isolated(device(7, 0)).await;
+        let joiner =
+            bind_pairing_endpoint(&TransportConfig::default(), SecretKey::generate(), None)
+                .await
+                .unwrap();
+        let connection = joiner
+            .connect(loopback_address(&inviter), crate::sync::pairing::ALPN)
+            .await
+            .unwrap();
+        let started = Instant::now();
+        tokio::time::timeout(Duration::from_secs(10), connection.closed())
+            .await
+            .expect("the inviter closes an idle pairing connection");
+        assert!(started.elapsed() >= Duration::from_secs(4));
+        joiner.close().await;
+        inviter.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn the_transport_listens_on_its_remembered_port_again() {
+        let options = |port| TransportOptions {
+            port,
+            ..TransportOptions::isolated()
+        };
+        let test = device(7, 0);
+        let (first, _) = IrohTransport::start_with(
+            &TransportConfig::default(),
+            test.endpoint_key.clone(),
+            test.credentials.clone(),
+            test_limits(),
+            options(None),
+        )
+        .await
+        .unwrap();
+        let port = first.bound_port().unwrap();
+        first.shutdown().await;
+        drop(first);
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        let (second, _) = IrohTransport::start_with(
+            &TransportConfig::default(),
+            test.endpoint_key,
+            test.credentials,
+            test_limits(),
+            options(Some(port)),
+        )
+        .await
+        .unwrap();
+        assert_eq!(second.bound_port(), Some(port));
+        second.shutdown().await;
+    }
+
+    #[test]
+    fn remembered_addresses_keep_the_newest_four_without_repeats() {
+        let at = |port: u16| SocketAddr::from((Ipv4Addr::new(100, 64, 0, 1), port));
+        let known = [at(1), at(2), at(3), at(4)];
+        assert_eq!(
+            merge_addresses(&[at(5), at(2)], &known),
+            [at(5), at(2), at(1), at(3)]
+        );
     }
 }

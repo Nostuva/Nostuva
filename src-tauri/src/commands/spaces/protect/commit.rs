@@ -83,6 +83,7 @@ async fn store_sealed(conn: &mut SqliteConnection, space: &SealedSpace) -> Prote
     for blob in &space.blobs {
         put_blob(conn, blob).await?;
     }
+    crate::sync::versions::floor::persist_issued(conn).await?;
     sqlx::query("INSERT INTO vault_conversions (vault_space_id, stage) VALUES ($1, 'committed')")
         .bind(space.vault_space_id.to_hex())
         .execute(&mut *conn)

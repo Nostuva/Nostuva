@@ -1421,3 +1421,16 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* The camera preview sits behind a transparent WebView while a pairing code is scanned. */
+html.nk-scanning,
+html.nk-scanning body {
+  background: transparent !important;
+}
+html.nk-scanning body * {
+  visibility: hidden;
+}
+html.nk-scanning .nk-scan-overlay,
+html.nk-scanning .nk-scan-overlay * {
+  visibility: visible;
+}

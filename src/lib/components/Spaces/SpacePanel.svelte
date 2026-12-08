@@ -6,6 +6,7 @@
   import Switch from "$lib/components/Switch.svelte";
   import QueryTokens from "$lib/components/Shell/QueryTokens.svelte";
   import { setSpaceDashboardVisibility } from "$lib/commands/spaces";
+  import { deleteSyncSnapshots, listSyncSnapshots } from "$lib/commands/sync";
   import {
     deleteSpace,
     lockSpace,
@@ -285,11 +286,25 @@
     }
   }
 
+  let safetyCopies = $state(0);
+
   async function togglePassword() {
     passwordOpen = !passwordOpen;
     if (!passwordOpen) return;
+    void listSyncSnapshots()
+      .then(copies => (safetyCopies = copies.length))
+      .catch(() => (safetyCopies = 0));
     await tick();
     passwordField?.focus({ preventScroll: false });
+  }
+
+  async function deleteSafetyCopies() {
+    try {
+      await deleteSyncSnapshots();
+      safetyCopies = 0;
+    } catch (e) {
+      passwordFailure = `Couldn't delete the safety copies: ${e instanceof Error ? e.message : String(e)}`;
+    }
   }
 
   async function protect() {
@@ -651,6 +666,15 @@
                   >Resolve {conflict.title}</a
                 >
               {/each}
+            {/if}
+            {#if safetyCopies > 0}
+              <p class="small" data-testid="protect-safety-copies">
+                Safety copies made before syncing with a new device still hold
+                these memories without protection until they expire.
+                <button type="button" class="link" onclick={deleteSafetyCopies}
+                  >Delete them</button
+                >
+              </p>
             {/if}
             <button type="submit" class="primary" disabled={protecting}
               >{protecting ? "Protecting…" : "Protect space"}</button

@@ -66,6 +66,9 @@ pub async fn store(conn: &mut SqliteConnection, prepared: &Prepared) -> SessionR
     for blob in &prepared.blobs {
         put_blob(conn, blob).await?;
     }
+    if !prepared.blobs.is_empty() {
+        crate::sync::versions::floor::persist_issued(conn).await?;
+    }
     Ok(())
 }
 

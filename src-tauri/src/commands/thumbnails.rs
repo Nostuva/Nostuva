@@ -119,7 +119,9 @@ pub async fn store_card_thumbnail(
         .map_err(|e| format!("Failed to commit thumbnail: {e}"))?;
 
     if let Some(previous) = previous.filter(|previous| *previous != relpath) {
-        let _ = fs::remove_file(attachments_dir.join(previous));
+        if matches!(crate::sync::snapshots::holds::path_is_held(pool, &previous).await, Ok(false)) {
+            let _ = fs::remove_file(attachments_dir.join(previous));
+        }
     }
 
     Ok(StoredThumbnail {
@@ -142,7 +144,9 @@ pub async fn remove_card_thumbnail(
     .await
     .map_err(|e| format!("Failed to remove thumbnail row: {e}"))?;
     if let Some(relpath) = relpath {
-        let _ = fs::remove_file(attachments_dir.join(relpath));
+        if matches!(crate::sync::snapshots::holds::path_is_held(pool, &relpath).await, Ok(false)) {
+            let _ = fs::remove_file(attachments_dir.join(relpath));
+        }
     }
     Ok(())
 }

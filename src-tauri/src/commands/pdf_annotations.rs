@@ -331,7 +331,10 @@ async fn remove_retired_files(pool: &SqlitePool, dir: &Path, paths: Vec<String>)
             .fetch_one(&mut *tx)
             .await
             .map_err(|e| e.to_string())?;
-            if !reused {
+            let held = crate::sync::snapshots::holds::path_is_held(&mut *tx, &path)
+                .await
+                .map_err(|e| e.to_string())?;
+            if !reused && !held {
                 match std::fs::remove_file(dir.join(&path)) {
                     Ok(()) => {}
                     Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
@@ -400,7 +403,10 @@ pub(crate) async fn sweep_orphans(
             OR EXISTS (SELECT 1 FROM sync_version_payloads p WHERE instr(CAST(p.payload AS TEXT), $1) > 0 AND p.version_id IN (
             SELECT local_version_id FROM sync_conflicts WHERE status = 'open' UNION SELECT remote_version_id FROM sync_conflicts WHERE status = 'open'))")
             .bind(hash).fetch_one(&mut *tx).await.map_err(|e| e.to_string())?;
-        if !retained && std::fs::remove_file(path).is_ok() {
+        let held = crate::sync::snapshots::holds::is_held(&mut *tx, hash)
+            .await
+            .map_err(|e| e.to_string())?;
+        if !retained && !held && std::fs::remove_file(path).is_ok() {
             removed += 1;
         }
     }

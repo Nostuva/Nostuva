@@ -88,7 +88,11 @@ export interface FileExports {
   reveal(attachmentId: string): Promise<void>;
   share(attachmentId: string): Promise<void>;
   mediaDetails(attachmentId: string): Promise<MediaMetadata>;
-  removeMetadata(memoryId: string, attachmentId: string): Promise<boolean>;
+  removeMetadata(
+    memoryId: string,
+    attachmentId: string,
+    alsoFromSafetyCopies?: boolean,
+  ): Promise<boolean>;
 }
 
 export interface MemoryStore {

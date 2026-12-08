@@ -132,7 +132,16 @@ export async function attachTags(
 ): Promise<void> {
   for (const tag of tagNames) {
     await invoke("add_memory_tag", { memoryId, tag, placement });
+  }
+  await applyTagBehaviours(memoryId, tagNames);
+}
 
+/** Runs system-tag side effects for tags a memory already gained. */
+export async function applyTagBehaviours(
+  memoryId: string,
+  tagNames: string[],
+): Promise<void> {
+  for (const tag of tagNames) {
     const meta = await getTagMeta(tag);
     if (meta?.system_behavior === "todo") {
       await ensureTodoMeta(memoryId);
