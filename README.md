@@ -1,4 +1,4 @@
-<a href="https://www.youtube.com/watch?v=LAUNCH_VIDEO_ID"><img src="docs/readme/hero.webp" width="100%" alt="Nostuva. A countdown reaches zero in a painted room at dusk; someone comes home and the cat walks up to her. Opens the 1:35 film on YouTube."></a>
+<a href="https://www.youtube.com/watch?v=T1cut3a75QU"><img src="docs/readme/hero.webp" width="100%" alt="Nostuva. A countdown reaches zero in a painted room at dusk; someone comes home and the cat walks up to her. Opens the 1:35 film on YouTube."></a>
 
 <p align="center">
   Notes, photos, PDFs, voice, saved pages and counters, in one library <b>on your device</b>.<br>
