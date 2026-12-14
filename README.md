@@ -196,7 +196,7 @@ bun run tauri build  # a release package
 
 ## Bugs and contributions
 
-Email [contact@nostuva.com](mailto:contact@nostuva.com) or open an [issue](https://github.com/Nostuva/Nostuva/issues). Settings → About → Save diagnostics writes a zip of recent logs you can attach; review it first, crash dumps can contain private data.
+Open an [issue](https://github.com/Nostuva/Nostuva/issues). Settings → About → Save diagnostics writes a zip of recent logs you can attach; review it first, crash dumps can contain private data.
 
 Pull requests are welcome, with no agreement to sign. [CONTRIBUTING.md](CONTRIBUTING.md) explains how changes are reviewed and released.
 
